@@ -1,90 +1,63 @@
-# ResumeLens | AI Resume Parser
+# ResumeLens
 
-Compare a PDF or sample resume with a job description or one of 25 role presets.
-Inspect requirement evidence, category deductions and a prioritized list of gaps.
-Open the report assistant for questions, proposed edits and preview scores.
-The React workspace requires the Express API and a Gemini key. MongoDB enables
-saved history, reuse of parsed profiles and chat. The standalone HTML demo
-is separate and does not provide these backend features.
+[Try the live app](https://ai-resume-parser-brown.vercel.app/) · [Quick start](#quick-start) · [Scoring](#ats-12-scoring) · [API](#api) · [Deployment](#deployment)
 
-## Getting started
+ResumeLens compares a PDF resume with a job description and shows which requirements the resume supports. Each report includes an estimated score out of 100, evidence from the resume, and a prioritized list of gaps.
 
-Use Node 24. Copy backend/.env.example to backend/.env for a fresh setup.
-Configure GEMINI_API_KEY and either LOCAL_MONGO=true for development or a valid
-MONGODB_URI. Keep secrets out of version control.
+## Try a comparison
 
-### Run the Full Stack Application
+1. Choose a sample resume or upload a PDF. The app accepts files up to 15 MB. Hosting limits may be lower.
+2. Pick one of [25 role presets](backend/catalog.js) and customize its job description, or paste your own description of 16 to 16,000 characters.
+3. Select **Analyze resume**. Review the category scores, then inspect the evidence for partial and missing requirements.
+4. On a saved report, select **Ask AI about this report**. Try “Which requirement cost me the most points?” or request a summary rewrite. Review the draft and any preview score before editing your resume. The original PDF stays unchanged.
 
-#### Option A: Run Both Frontend & Backend Together (Recommended)
-From the root directory:
-```bash
-# 1. Install all dependencies (root, frontend, and backend)
+> **Live demo** — Comparisons work without MongoDB. The demo currently has no database connection, so history, saved profile reuse, and report chat are unavailable there. Use the local setup below to try all features.
+
+## Quick start
+
+Install **Node.js 24** with npm and obtain a Gemini API key for analysis. From a terminal, run the following commands.
+
+```sh
+git clone https://github.com/varunc-cyber/AI-Resume-parser.git
+cd AI-Resume-parser
 npm run install:all
-
-# 2. Start both servers concurrently
-npm run dev
-```
-- **Frontend**: `http://localhost:3000`
-- **Backend API**: `http://localhost:5000`
-
----
-
-#### Option B: Run Individually
-
-**Start the Backend (Port 5000)**:
-```bash
-cd backend
-npm install
-npm run dev     # or 'npm start'
 ```
 
-**Start the Frontend (Port 3000)**:
-```bash
-cd frontend
-npm install
+For a fresh installation, copy [backend/.env.example](backend/.env.example) to `backend/.env`. Use `Copy-Item backend/.env.example backend/.env` in PowerShell or `cp backend/.env.example backend/.env` in Bash. Keep an existing configuration if you already have one.
+
+Set these values in `backend/.env` for local development.
+
+```dotenv
+GEMINI_API_KEY=replace_with_your_key
+LOCAL_MONGO=true
+```
+
+Start both services from the repository root.
+
+```sh
 npm run dev
 ```
 
-Visit `http://localhost:3000` in your browser. All `/api/*` calls are automatically proxied from Vite to the Express backend at `http://localhost:5000`.
+Open [ResumeLens](http://localhost:3000) and check [API health](http://localhost:3000/api/health). Vite proxies `/api` to Express on port 5000. For a full setup, look for `mongoConnected: true` and `geminiConfigured: true`. The key flag only checks configuration. Run a sample comparison to verify the key works.
 
----
+| If you see this | What to check |
+| --- | --- |
+| History or chat is unavailable | Local mode downloads MongoDB on first launch and stores data in `backend/.mongo-data/`. Run only one backend per data directory. |
+| You want to use an existing database | Set `LOCAL_MONGO=false` and supply `MONGODB_URI`. Restart the backend. Local records stay in the original database. |
+| Earlier reports are missing | Use the same browser profile and hostname. Clearing the history cookie removes access without deleting stored reports. |
+| You need to debug one service | Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals. `npm start` starts only the API. |
 
-### Standalone Vanilla HTML / CSS / JS Version
+The [standalone HTML demo](vanilla-html-version/index.html) can also be opened locally without Node.js. It runs separately from the React workspace and does not provide the server features.
 
-A pure HTML, CSS, and JavaScript version is also available in [`vanilla-html-version/`](file:///e:/AI-Resume%20parser/vanilla-html-version/).
-You can open [`vanilla-html-version/index.html`](file:///e:/AI-Resume%20parser/vanilla-html-version/index.html) directly in any web browser without needing Node or any build tools!
+## Data and privacy
 
----
-
-
-## Production setup
-
-The root vercel.json routes /api to the backend and other paths to the frontend.
-Configure GEMINI_API_KEY, MONGODB_URI, NODE_ENV=production and CLIENT_URL
-(the exact HTTPS frontend origin) on the server. Never expose these secrets
-through frontend variables. Verify /api/health, database connectivity, uploads,
-history and chat on a preview before promoting it. Check host-specific request
-size and duration limits separately from the local 15 MB upload limit.
-
-## Local reliability checks
-
-Use Node 22.13+ or Node 24. Install dependencies with `npm run install:all`.
-Copy `backend/.env.example` to `backend/.env` for a new setup and configure the Gemini key.
-Run `npm run dev` and check `http://localhost:3000/api/health`.
-
-- Set `LOCAL_MONGO=true` in development to run MongoDB on loopback with data under
-  `backend/.mongo-data/`. The first launch downloads MongoDB. Run one backend per data directory.
-- For Atlas, set `LOCAL_MONGO=false` and use the connection URI from the active cluster.
-  Local records stay local. Production and Vercel ignore local mode.
-- History uses an HTTP-only browser cookie. Clearing it removes access to that history.
-  Use the same hostname for subsequent visits. Legacy unowned records remain private.
-- Scans with fewer than 50 selectable letters or digits are sent as full PDFs to Gemini
-  for transcription. Text resumes send extracted text for analysis.
-- Run `npm --prefix backend test` for offline regression tests and `npm run build` for the UI.
+- **Analysis** sends extracted resume text and the job description to the AI provider. If the PDF contains fewer than 50 selectable letters or digits, the full PDF is sent for transcription. Use a sample if you prefer to avoid sharing personal information.
+- **Saved reports** can include resume text, parsed profiles, scores, and conversations in MongoDB. The API scopes access with an HTTP-only browser cookie.
+- **Chat** sends selected report context and the six most recent turns to the provider. A rewrite preview may send revised text for another analysis. Check suggested edits for accuracy.
 
 ## ATS 1.2 scoring
 
-The compare and reanalysis endpoints return a versioned `scorecard`. Gemini extracts
+The [scoring engine](backend/service/scoring.js) calculates points on the server. The compare and reanalysis endpoints return a versioned `scorecard`. The AI model extracts
 profiles and selects relevant job, project and qualification excerpts by index. The server
 checks source types, deduplicates skills and calculates all points. Saved comparisons
 retain their original score. Reanalyze older records to get a scorecard.
@@ -109,27 +82,35 @@ in preferred skills. Applied work measures the share of core skills demonstrated
 projects or employment, using preferred skills when there are no core skills.
 A repeated keyword earns no extra credit. Date ranges use elapsed months and overlapping
 roles count once. The same verified profiles, evidence links and evaluation month
-produce the same score. Fresh Gemini extraction and interpretation can vary.
+produce the same score. Fresh AI extraction and interpretation can vary.
 These weights are provisional. This compatibility estimate does not predict employer decisions.
 
-## Phase 4 resume agent API
+## API
 
-Use the cookie from the browser that saved a scored comparison. Both endpoints
-require MongoDB. Older records without structured reports need reanalysis.
+The [Express routes](backend/routes/resumeRoutes.js) use the `/api` prefix. Preserve the `resumeHistory` cookie across requests to access saved reports.
 
-- GET /api/resume/:id/chat returns up to 50 saved turns, oldest first.
-- POST /api/resume/:id/chat accepts JSON `{"message":"Why did I lose points?"}`
-  with 1 to 2000 characters. Send one request at a time per report. On HTTP 409,
-  refresh conversation history or reanalyze a legacy report as directed.
-- The response data contains question, answer, tools and createdAt. A verified
-  preview also returns original, draft and previewScore. An empty original
-  denotes a new summary. Show the draft for review. No edits are applied.
+| Method | Path | Input or result |
+| --- | --- | --- |
+| GET | `/api/health` | Service status, database connection, and AI configuration |
+| GET | `/api/roles` | Role IDs and preset descriptions |
+| POST | `/api/resume/compare` | Multipart PDF field `resume` and either `roleId` or `jobDescription` |
+| POST | `/api/resume/reanalyze` | JSON with `resumeText` or a saved `comparisonId` and a new `roleId` or `jobDescription` |
+| GET | `/api/resume/history?limit=20` | Saved comparison summaries |
+| GET | `/api/resume/:id` | One saved report |
+| GET | `/api/resume/:id/chat` | Up to 50 saved turns, oldest first |
+| POST | `/api/resume/:id/chat` | JSON such as `{"message":"Why did I lose points?"}`, with 1 to 2,000 characters |
 
-Gemini receives the last six turns and selected report context. Rewrite previews
-may send the revised text for parsing and recalculate the score. Model verification
-can miss factual errors. Review drafts before use. Chat uses the analysis rate limit.
+Chat requires a saved, scored report. Send one message at a time per report. On HTTP 409, refresh the conversation or reanalyze an older report as directed. A verified rewrite includes `original`, `draft`, and `previewScore`. An empty `original` indicates a new summary.
 
-## Phase 6 verification
+## Deployment
+
+[vercel.json](vercel.json) routes `/api` requests to the Express backend and other requests to the Vite frontend. Deploy from the repository root using Node.js 24.
+
+1. Configure `GEMINI_API_KEY`, `NODE_ENV=production`, and `CLIENT_URL` with the exact HTTPS frontend origin. Add `MONGODB_URI` for saved reports and chat. Production ignores `LOCAL_MONGO`.
+2. Keep credentials in server environment variables. Never commit `.env` files or expose secrets through `VITE_` variables.
+3. Deploy a preview, check `/api/health`, and run a sample comparison. With MongoDB connected, reopen the report from history and send a chat message. Check the host's upload and execution limits before promoting the deployment.
+
+## Testing
 
 Run from the project root after installing all dependencies.
 
@@ -139,9 +120,9 @@ Run from the project root after installing all dependencies.
 | `npm run build` | Optimized React build |
 | `npm --prefix backend run test:live` | Six synthetic comparisons and 24 exact field-set checks |
 | `node backend/benchmark/samples.mjs` | Three longer sample profiles with role presets |
-| `npm --prefix backend run test:browser` | Built frontend, isolated MongoDB and live Gemini in headless Chrome |
+| `npm --prefix backend run test:browser` | Built frontend, isolated MongoDB and live AI requests in headless Chrome |
 
-The last three commands call Gemini and may consume quota. The browser check needs
+The last three commands call the AI provider and may consume quota. The browser check needs
 Chrome or a Playwright-compatible BROWSER_CHANNEL and a local MongoDB binary or
 network access for its first download. Build the frontend before running it.
 The isolated browser test covers file upload, custom jobs, requirement filtering,
