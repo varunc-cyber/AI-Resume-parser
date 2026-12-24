@@ -1,5 +1,17 @@
 import { GeminiService } from './geminiService.js';
-import { PDFParse } from 'pdf-parse';
+// PDF.js loads native canvas and its worker indirectly. Keep both visible
+// to serverless tracing and initialize only when a PDF is submitted.
+let runtime;
+async function loadPdfRuntime() {
+  const canvas = await import('@napi-rs/canvas');
+  globalThis.DOMMatrix ??= canvas.DOMMatrix;
+  globalThis.ImageData ??= canvas.ImageData;
+  globalThis.Path2D ??= canvas.Path2D;
+  const { PDFParse } = await import('pdf-parse');
+  const { getData } = await import('pdf-parse/worker');
+  PDFParse.setWorker(getData());
+  return PDFParse;
+}
 
 export const PDF_EXTRACTION_STATUS = {
   SUCCESS: 'SUCCESS',
@@ -77,6 +89,10 @@ export async function extractResumeTextFromPdf(buffer) {
     };
   }
 
+  const PDFParse = await (runtime ??= loadPdfRuntime()).catch(() => {
+    runtime = undefined;
+    throw Object.assign(new Error('PDF processing is unavailable. Please retry shortly.'), {status:503});
+  });
   let parsed, parser;
   try {
     parser = new PDFParse({ data: new Uint8Array(buffer), verbosity: 0 });

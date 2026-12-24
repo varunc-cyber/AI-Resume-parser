@@ -26,6 +26,9 @@ function parseAllowedOrigins() {
       .forEach((origin) => configured.add(origin));
   }
 
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    configured.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
   if (process.env.VERCEL_URL) {
     configured.add(`https://${process.env.VERCEL_URL.trim()}`);
   }
