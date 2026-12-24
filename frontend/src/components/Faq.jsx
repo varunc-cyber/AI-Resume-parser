@@ -7,23 +7,23 @@ export default function Faq() {
   const faqs = [
     {
       q: 'How does the AI Resume Parser calculate my ATS score out of 100?',
-      a: 'The scoring engine compares your extracted resume text against an industry-standard skill dictionary for your target role. Skills marked "Critical" carry higher weights than "Recommended" or "Nice-to-Have" skills. The algorithm also factors in readability, formatting markers, and technical keyword density.'
+      a: 'The server adds up points for skills, applied work, experience, duties and qualifications. Only applicable categories count. The result is an estimate of compatibility.'
     },
     {
       q: 'Is my resume data sent to an external server or saved in a database?',
-      a: 'No! The application runs 100% locally in your browser. All text decoding, regex tokenization, and scoring logic execute directly on your machine. Your personal identifiable information never leaves your device.'
+      a: 'Yes. The server sends extracted text and job criteria to an AI service. Scans may be sent as full PDFs. When connected, MongoDB saves the text, profiles and results for history.'
     },
     {
       q: 'Why are missing skills so critical for getting interviews?',
-      a: 'Most ATS software (such as Workday or Greenhouse) parses resumes by querying specific keyword tags required by hiring managers. If a critical keyword like "TypeScript" or "Docker" is missing from your text, your resume may be discarded before a human recruiter ever sees it.'
+      a: 'Missing evidence can make it harder to assess your fit. If a requirement is relevant to your work, show how you applied it.'
     },
     {
       q: 'Can I test the parser without uploading my own PDF?',
-      a: 'Yes! Click any of the preloaded sample resume chips (e.g. Alex Rivera or Maya Patel) in the live parser header to instantly experience how the parser works with real data.'
+      a: 'Yes. Select a sample resume to run it through the same analysis.'
     },
     {
       q: 'What should I do if my score is below 75?',
-      a: 'Review the "Skills Missing" panel and the "Actionable Recommendations" checklist. Incorporate the critical missing keywords into your experience bullet points, ensuring you describe measurable results and outcomes.'
+      a: 'Filter the requirement review by missing or partial evidence. Add accurate examples and check the job priorities.'
     }
   ];
 

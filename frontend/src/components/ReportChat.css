@@ -1,0 +1,131 @@
+.rc-open, .report-chat button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.rc-open {
+  margin-top: .85rem;
+  border-radius: .7rem;
+  padding: .75rem 1rem;
+  background: #4845be;
+  color: white;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.rc-open:hover { background: #5754d2; }
+.rc-offline { margin: .8rem 0; font-size: .85rem; color: var(--text-secondary); }
+body:has(.report-chat[open]) { overflow: hidden; }
+.report-chat {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(92vw, max(660px, 75vw));
+  max-width: none;
+  height: min(700px, 84dvh);
+  max-height: none;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-medium);
+  border-radius: 20px;
+  box-shadow: 0 24px 80px #102d2438;
+  text-align: left;
+  font: .94rem/1.65 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.report-chat::backdrop {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.rc-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  height: 100%;
+  --pad: clamp(1rem, 4vw, 1.8rem);
+}
+.rc-shell > header {
+  display: flex;
+  align-items: center;
+  padding: 1.15rem var(--pad);
+  border-bottom: 1px solid var(--border-medium);
+}
+.rc-shell > header div { flex: 1; min-width: 0; }
+.rc-shell h2, .rc-shell h3 { font: 600 1.4rem/1.2 var(--font-display); }
+.rc-shell > header p {
+  color: #b3bfd4;
+  font-size: .82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: .2rem;
+}
+.report-chat button:disabled { opacity: .48; cursor: default; }
+.rc-shell > header button, .rc-composer button { height: 42px; width: 42px; border-radius: 50%; flex-shrink: 0; }
+.rc-shell > header button:hover { background: var(--bg-tertiary); }
+.rc-log { overflow-y: auto; overscroll-behavior: contain; padding: var(--pad); }
+.rc-start { margin-top: clamp(1rem,10vh,6rem); }
+.rc-start h3 { font-size: 1.75rem; max-width: 19ch; }
+.rc-start p { color: #bfcae0; margin: .8rem 0 1.6rem; }
+.rc-start button {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid var(--border-medium);
+  color: #c7d2fe;
+  padding: 1rem 0;
+}
+.rc-start svg { flex-shrink: 0; }
+.rc-start button:hover, .rc-draft button:hover { color: white; }
+.rc-question {
+  margin: 0 0 1.25rem auto;
+  padding: .7rem 1rem;
+  width: fit-content;
+  max-width: 88%;
+  background: #343471;
+  border-radius: 1rem 1rem .2rem 1rem;
+  white-space: pre-wrap;
+}
+.rc-answer { white-space: pre-wrap; color: #e0e7ff; }
+.rc-turn + .rc-turn, .rc-turn + .rc-question { margin-top: 2rem; }
+.rc-draft { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1rem; gap: 1rem; }
+.rc-draft > div { padding-top: .7rem; border-top: 2px solid #64748b; font-size: .86rem; white-space: pre-wrap; }
+.rc-draft > div + div { border-color: #6ee7b7; }
+.rc-draft h4 { display: flex; flex-wrap: wrap; justify-content: space-between; margin-bottom: .5rem; }
+.rc-draft footer { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.rc-draft button, .rc-status { color: #a5b4fc; display: flex; align-items: center; gap: .5rem; }
+.rc-status svg { animation: rc-spin 1s linear infinite; }
+@keyframes rc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rc-status svg { animation: none; } }
+.rc-shell form { padding: .75rem var(--pad) max(1rem,env(safe-area-inset-bottom)); }
+.rc-composer {
+  display: flex;
+  align-items: flex-end;
+  border: 1px solid #485577;
+  background: var(--bg-tertiary);
+  border-radius: 1rem;
+  padding: .7rem;
+}
+.rc-composer:focus-within { border-color: #a5b4fc; }
+.rc-composer textarea {
+  background: transparent;
+  color: inherit;
+  font: 1rem/1.5 var(--font-sans);
+  outline: none;
+  border: none;
+  resize: none;
+  width: 100%;
+  padding: .25rem;
+}
+.rc-composer textarea::placeholder { color: #aebbd4; }
+.rc-composer button { background: #a5b4fc; color: #10132d; }
+.rc-shell small { color: #aab6ce; font-size: .76rem; display: block; margin-top: .55rem; }
+.rc-error { color: #fda4af; font-size: .85rem; margin-bottom: .5rem; }
+.rc-error button { text-decoration: underline; padding: .35rem; }
+.rc-open:focus-visible,.report-chat button:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
+@media(max-width: 520px) { .rc-draft { grid-template-columns: 1fr; } }

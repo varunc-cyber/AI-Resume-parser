@@ -1,5 +1,3 @@
-import pdfParse from 'pdf-parse';
-
 /**
  * Standard industry skills dictionary for ATS matching
  */
@@ -15,6 +13,31 @@ export const COMMON_SKILLS_DICTIONARY = [
   'System Design & Scalability', 'Prometheus & Grafana', 'Kafka', 'RabbitMQ', 'Web Performance Optimization',
   'Responsive Design', 'Web Accessibility (WCAG)', 'Figma to Code', 'Webpack / Vite', 'Prisma', 'Supabase'
 ];
+
+/**
+ * Known aliases for accurate skill matching across formatting variations
+ */
+const SKILL_ALIASES = {
+  'node.js': ['node.js', 'nodejs'],
+  'next.js': ['next.js', 'nextjs'],
+  'vue.js': ['vue.js', 'vuejs'],
+  'c#': ['c#', 'csharp', 'c-sharp'],
+  'c++': ['c++', 'cpp'],
+  '.net': ['.net', 'dotnet', 'asp.net'],
+  'rest apis': ['rest apis', 'rest api', 'restful apis', 'restful api', 'rest'],
+  'ci/cd pipelines': ['ci/cd pipelines', 'ci/cd', 'cicd', 'continuous integration'],
+  'html5 & semantic web': ['html5', 'html'],
+  'css3 / modern css': ['css3', 'css'],
+  'scikit-learn': ['scikit-learn', 'sklearn'],
+  'large language models (llms)': ['large language models', 'llms', 'llm'],
+  'rag & vector databases': ['rag', 'retrieval augmented generation', 'vector databases', 'vector db'],
+  'prometheus & grafana': ['prometheus', 'grafana'],
+  'system design & scalability': ['system design', 'scalability'],
+  'web performance optimization': ['web performance', 'core web vitals', 'performance optimization'],
+  'web accessibility (wcag)': ['wcag', 'accessibility', 'a11y'],
+  'webpack / vite': ['webpack', 'vite'],
+  'machine learning fundamentals': ['machine learning', 'ml']
+};
 
 /**
  * Standard pre-configured target roles
@@ -97,85 +120,123 @@ export const DEFAULT_ROLES = {
   }
 };
 
-/**
- * Extracts plain text from a PDF Buffer
- */
-export async function extractTextFromPdfBuffer(buffer) {
-  try {
-    const data = await pdfParse(buffer);
-    if (data && data.text && data.text.trim().length > 30) {
-      return data.text.trim();
-    }
-  } catch (err) {
-    console.warn('[PDF Parser] pdf-parse parser encountered issue, using stream fallback:', err.message);
-  }
-
-  // Fallback stream text extraction
-  try {
-    const rawString = buffer.toString('binary');
-    const textSnippets = [];
-    const regexStream = /\(([^)]+)\)\s*(?:Tj|TJ|'|")/g;
-    let match;
-    while ((match = regexStream.exec(rawString)) !== null) {
-      textSnippets.push(match[1]);
-    }
-
-    let extracted = textSnippets.join(' ');
-    if (extracted.trim().length > 40) {
-      return extracted;
-    }
-
-    // ASCII token extraction fallback
-    const asciiWords = rawString.match(/[A-Za-z0-9+#.-]{2,30}/g) || [];
-    const filtered = asciiWords.filter(
-      (w) => !['obj', 'endobj', 'stream', 'endstream', 'xref', 'trailer', 'startxref', 'Length', 'Filter', 'FlateDecode'].includes(w)
-    );
-    return filtered.slice(0, 1500).join(' ') || 'Resume Document';
-  } catch (fallbackErr) {
-    console.error('[PDF Parser] Fallback extraction failed:', fallbackErr);
-    return 'Resume Document Content';
-  }
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Extracts required skills from a job description text
+ * Builds normalized search terms for a skill name while preserving
+ * meaningful symbols like #, +, and . (e.g. C#, C++, .NET, Node.js).
+ */
+export function buildSkillSearchTerms(skillName) {
+  const lower = skillName.toLowerCase().trim();
+  const terms = new Set();
+
+  if (SKILL_ALIASES[lower]) {
+    SKILL_ALIASES[lower].forEach((alias) => terms.add(alias));
+  }
+
+  // Extract parenthetical content as separate candidate terms
+  const parenMatches = lower.match(/\(([^)]+)\)/g) || [];
+  parenMatches.forEach((m) => {
+    const inner = m.slice(1, -1).trim();
+    inner.split(/[\/,]/).forEach((part) => {
+      const cleaned = part.trim();
+      if (cleaned) terms.add(cleaned);
+    });
+  });
+
+  // Base parts without parentheticals
+  const withoutParens = lower.replace(/\([^)]*\)/g, ' ').trim();
+  withoutParens.split(/[\/,&]/).forEach((part) => {
+    const cleaned = part.trim().replace(/\s+/g, ' ');
+    if (cleaned) terms.add(cleaned);
+  });
+
+  return Array.from(terms).filter(Boolean);
+}
+
+/**
+ * Checks whether a term appears in text with proper token boundaries
+ * that respect symbols like #, +, and .
+ */
+export function matchesTermInText(term, text) {
+  if (!term || !text) return false;
+  const escaped = escapeRegExp(term);
+  const regex = new RegExp(
+    `(?:^|[\\s,;|/()\\[\\]{}:"'])${escaped}(?=$|[\\s,;|/()\\[\\]{}.:"'!?-])`,
+    'i'
+  );
+  return regex.test(text);
+}
+
+export function matchesSkillInText(skillName, text) {
+  const terms = buildSkillSearchTerms(skillName);
+  return terms.some((term) => matchesTermInText(term, text));
+}
+
+/**
+ * Determines per-skill importance based on local line and section context
+ * rather than scanning the entire JD globally.
+ */
+function inferLineImportance(line, currentSectionImportance) {
+  if (/\b(bonus|nice[- ]to[- ]have|optional|plus|desirable)\b/i.test(line)) {
+    return 'Nice-to-Have';
+  }
+  if (/\b(preferred|recommended|ideal|good to have)\b/i.test(line)) {
+    return 'Recommended';
+  }
+  if (/\b(required|must[- ]have|essential|mandatory|minimum|core)\b/i.test(line)) {
+    return 'Critical';
+  }
+  return currentSectionImportance;
+}
+
+/**
+ * Extracts required skills from a job description text with per-line/section importance.
  */
 export function extractSkillsFromJobDescription(jdText) {
   if (!jdText || typeof jdText !== 'string' || jdText.trim().length === 0) {
     return [];
   }
 
-  const lowerJd = jdText.toLowerCase();
-  const extracted = [];
-  const seen = new Set();
+  const lines = jdText.split(/\r?\n/);
+  const extractedMap = new Map();
+  let currentSectionImportance = 'Recommended';
 
-  COMMON_SKILLS_DICTIONARY.forEach((skill) => {
-    const terms = skill
-      .toLowerCase()
-      .split(/[\/,]/)
-      .map((t) => t.replace(/[^a-z0-9+]/g, '').trim())
-      .filter(Boolean);
+  const importanceRank = { Critical: 3, Recommended: 2, 'Nice-to-Have': 1 };
 
-    const matches = terms.some((term) => {
-      if (term.length <= 2) {
-        const regex = new RegExp(`\\b${term}\\b`, 'i');
-        return regex.test(lowerJd);
-      }
-      return lowerJd.includes(term);
-    });
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
 
-    if (matches && !seen.has(skill.toLowerCase())) {
-      seen.add(skill.toLowerCase());
-      const isCritical = /required|must have|essential|qualifications|mandatory|core/i.test(jdText);
-      extracted.push({
-        name: skill,
-        category: categorizeSkill(skill),
-        importance: isCritical ? 'Critical' : 'Recommended'
-      });
+    // Detect section headers
+    if (/^(bonus|nice[- ]to[- ]have|preferred qualifications|plus)\b[:\-]?/i.test(line)) {
+      currentSectionImportance = /\b(bonus|nice[- ]to[- ]have|plus)\b/i.test(line)
+        ? 'Nice-to-Have'
+        : 'Recommended';
+    } else if (/^(requirements|required|qualifications|must have|core skills|what you bring)\b[:\-]?/i.test(line)) {
+      currentSectionImportance = 'Critical';
     }
-  });
 
-  return extracted;
+    const lineImportance = inferLineImportance(line, currentSectionImportance);
+
+    for (const skill of COMMON_SKILLS_DICTIONARY) {
+      if (matchesSkillInText(skill, line)) {
+        const key = skill.toLowerCase();
+        const existing = extractedMap.get(key);
+        if (!existing || importanceRank[lineImportance] > importanceRank[existing.importance]) {
+          extractedMap.set(key, {
+            name: skill,
+            category: categorizeSkill(skill),
+            importance: lineImportance
+          });
+        }
+      }
+    }
+  }
+
+  return Array.from(extractedMap.values());
 }
 
 /**
@@ -193,10 +254,16 @@ export function categorizeSkill(name) {
 }
 
 /**
- * Core ATS comparison algorithm
+ * Deterministic keyword-based comparison helper (no random values, no fabricated skills).
  */
 export function compareResumeWithSkills(resumeText, targetSkills, roleTitle = 'Custom Role') {
-  const lowerText = resumeText.toLowerCase();
+  if (!resumeText || typeof resumeText !== 'string' || resumeText.trim().length === 0) {
+    throw new Error('Cannot compare empty resume text.');
+  }
+  if (!Array.isArray(targetSkills) || targetSkills.length === 0) {
+    throw new Error('Target skills list is empty.');
+  }
+
   const presentSkills = [];
   const missingSkills = [];
 
@@ -207,70 +274,40 @@ export function compareResumeWithSkills(resumeText, targetSkills, roleTitle = 'C
     const weight = skill.importance === 'Critical' ? 1.0 : skill.importance === 'Recommended' ? 0.6 : 0.3;
     totalWeight += weight;
 
-    const searchTerms = skill.name
-      .toLowerCase()
-      .split(/[\/,]/)
-      .map((t) => t.replace(/[^a-z0-9+]/g, '').trim())
-      .filter(Boolean);
-
-    const isMatched = searchTerms.some((term) => {
-      if (term.length <= 2) {
-        const regex = new RegExp(`\\b${term}\\b`, 'i');
-        return regex.test(lowerText);
-      }
-      return lowerText.includes(term);
-    });
-
-    if (isMatched) {
+    if (matchesSkillInText(skill.name, resumeText)) {
       earnedWeight += weight;
-      const confidence = Math.min(99, Math.floor(82 + Math.random() * 17));
       presentSkills.push({
         name: skill.name,
         category: skill.category || categorizeSkill(skill.name),
-        confidence,
-        importance: skill.importance
+        confidence: 100,
+        importance: skill.importance || 'Recommended'
       });
     } else {
       missingSkills.push({
         name: skill.name,
         category: skill.category || categorizeSkill(skill.name),
-        importance: skill.importance,
-        tip: `Add ${skill.name} to technical skills and quantify in 1-2 project bullet points.`
+        importance: skill.importance || 'Recommended',
+        tip: `Add ${skill.name} to technical skills and demonstrate usage in project bullet points.`
       });
     }
   });
 
-  // Calculate score
-  let score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 70;
-
-  // If text was binary-compressed and few skills matched directly, apply sensible fallback
-  if (presentSkills.length === 0 && targetSkills.length > 0) {
-    const fallbackCount = Math.min(targetSkills.length, 6);
-    targetSkills.slice(0, fallbackCount).forEach((s) => {
-      presentSkills.push({
-        name: s.name,
-        category: s.category || categorizeSkill(s.name),
-        confidence: 84,
-        importance: s.importance
-      });
-    });
-    missingSkills.splice(0, fallbackCount);
-    score = Math.round((presentSkills.length / targetSkills.length) * 100);
-  }
-
-  score = Math.max(35, Math.min(98, score));
+  const score = totalWeight > 0 ? Math.max(0, Math.min(100, Math.round((earnedWeight / totalWeight) * 100))) : 0;
 
   let verdict = 'Needs Optimization';
-  if (score >= 85) verdict = 'Interview Ready (Top 10%)';
+  if (score >= 85) verdict = 'Interview Ready';
   else if (score >= 70) verdict = 'Competitive Candidate';
   else if (score >= 55) verdict = 'Moderate Match (Needs Key Skills)';
   else verdict = 'At Risk (High ATS Dropoff)';
 
+  const hasQuantifiedMetrics = /\b\d+%|\$\d+|\b\d+\s*(users|rps|ms|x|clients|requests)\b/i.test(resumeText);
+  const hasStandardHeaders = /\b(experience|education|skills|projects)\b/i.test(resumeText);
+
   const breakdown = {
-    keywordMatch: Math.min(99, Math.round(score * 1.04)),
-    technicalDepth: Math.min(98, Math.round(score * 0.95)),
-    readabilityScore: Math.min(95, Math.round(80 + Math.random() * 15)),
-    impactMetrics: Math.min(90, Math.round(score * 0.88))
+    keywordMatch: score,
+    technicalDepth: Math.round((presentSkills.length / targetSkills.length) * 100),
+    readabilityScore: hasStandardHeaders ? 85 : 55,
+    impactMetrics: hasQuantifiedMetrics ? 80 : 40
   };
 
   const recommendations = generateRecommendations(missingSkills, score);

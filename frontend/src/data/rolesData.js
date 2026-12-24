@@ -126,7 +126,7 @@ export const SAMPLE_RESUMES = [
     fileSize: '184 KB',
     pages: 2,
     presetScore: 89,
-    verdict: 'Interview Ready (Top 10%)',
+    verdict: 'Interview Ready',
     summary: 'Strong full-stack engineer with 6+ years of experience across React, TypeScript, Node.js, and cloud deployments.',
     mockExtractedText: `ALEX RIVERA
 Senior Full Stack Software Engineer | San Francisco, CA

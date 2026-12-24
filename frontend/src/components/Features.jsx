@@ -7,13 +7,13 @@ export default function Features() {
   const features = [
     {
       icon: <Zap size={24} />,
-      title: 'Sub-Second Local Analysis',
-      desc: 'No waiting in cloud queues. The AI parser extracts text, processes tokens, and outputs scores in less than 1.5 seconds.'
+      title: 'Repeatable scoring',
+      desc: 'The same verified facts and evidence links receive the same score for a given month.'
     },
     {
       icon: <ShieldCheck size={24} />,
-      title: '100% Client-Side Privacy',
-      desc: 'Your resume contains phone numbers, emails, and employment history. Our parser runs entirely in your browser—zero data is sent to external servers.'
+      title: 'Browser-specific history',
+      desc: 'A browser cookie lets you revisit comparisons saved by the server. Clearing the cookie removes your access to that history.'
     },
     {
       icon: <Target size={24} />,
@@ -22,18 +22,18 @@ export default function Features() {
     },
     {
       icon: <CheckSquare size={24} />,
-      title: 'Present vs Missing Matrix',
-      desc: 'Immediately see recognized technologies highlighted in emerald green alongside critical missing keywords in amber and rose.'
+      title: 'Evidence levels',
+      desc: 'Filter requirements by strong, matched, partial or missing evidence.'
     },
     {
       icon: <Search size={24} />,
-      title: 'Actionable Keyword Tips',
-      desc: 'Hover over any missing skill to receive custom wording advice on how to integrate that technology into your experience bullets.'
+      title: 'Prioritized suggestions',
+      desc: 'Start with the largest gaps and describe relevant work you actually performed.'
     },
     {
       icon: <Award size={24} />,
-      title: 'Beat Real ATS Gatekeepers',
-      desc: 'Modeled after algorithms used by Workday, Greenhouse, Taleo, and Lever to eliminate automated application rejections.'
+      title: 'Score breakdown',
+      desc: 'Check how many points each category earned and why points were deducted.'
     }
   ];
 

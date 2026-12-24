@@ -25,7 +25,7 @@ export default function Navbar({ onScrollToDemo }) {
         <div className="nav-actions">
           <div className="badge-pill badge-primary" style={{ textTransform: 'none' }}>
             <ShieldCheck size={14} color="#818cf8" />
-            <span>100% Private (Client-Side)</span>
+            <span>Evidence-based scoring</span>
           </div>
 
           <button className="btn-primary" onClick={onScrollToDemo}>

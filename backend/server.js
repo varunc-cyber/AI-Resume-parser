@@ -1,45 +1,54 @@
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
-import { connectDB } from './config/db.js';
+import helmet from 'helmet';
+import { env } from './config/env.js';
+import { connectDB, localMongo } from './config/db.js';
 import apiRoutes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
-
-// Load environment variables
-dotenv.config();
+import { apiGeneralLimiter } from './middleware/rateLimiter.js';
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
+const PORT = env.port;
+
+// Trust first proxy (needed for accurate rate-limiting behind Vercel/reverse proxies)
+if (process.env.VERCEL) app.set('trust proxy', 1);
 
 // Connect to MongoDB
-connectDB();
+await connectDB();
 
-const allowedOrigins = [
-  CLIENT_URL,
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173'
-];
+// Security headers
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 
+// Strict environment-based CORS allowlist
 app.use(cors({
   origin: (origin, callback) => {
-    if (
-      !origin || 
-      allowedOrigins.includes(origin) || 
-      origin.endsWith('.vercel.app') ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-    ) {
+    // Allow non-browser / same-origin requests without Origin header (e.g., curl, server-to-server)
+    if (!origin) {
       return callback(null, true);
     }
-    return callback(null, true);
+
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (env.allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+
+    if (env.nodeEnv !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin)) {
+      return callback(null, true);
+    }
+
+    const corsError = new Error(`CORS policy: Origin "${origin}" is not allowed.`);
+    corsError.status = 403;
+    return callback(corsError, false);
   },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true
 }));
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // Simple request logger
 app.use((req, res, next) => {
@@ -59,26 +68,28 @@ app.get('/', (req, res) => {
     documentation: '/api/health',
     endpoints: {
       compare: 'POST /api/resume/compare (multipart: resume PDF + jobDescription)',
+      reanalyze: 'POST /api/resume/reanalyze (re-evaluate existing resume text against role/JD)',
       history: 'GET /api/resume/history',
       health: 'GET /api/health'
     }
   });
 });
 
-// Mount central API routes under /api
-app.use('/api', apiRoutes);
+// General rate limiter and central API routes under /api
+app.use('/api', apiGeneralLimiter, apiRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
 
 // Start HTTP Server (Only in local development / standalone mode, not on Vercel Serverless)
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
+  app.listen(PORT, localMongo ? '127.0.0.1' : undefined, () => {
     console.log(`=============================================`);
     console.log(`🚀 AI Resume Parser Express Server is running!`);
     console.log(`📍 URL: http://localhost:${PORT}`);
     console.log(`📡 Endpoints:`);
     console.log(`   - POST /api/resume/compare (Resume PDF + JD)`);
+    console.log(`   - POST /api/resume/reanalyze (Re-analyze stored/extracted text)`);
     console.log(`   - GET  /api/resume/history`);
     console.log(`   - GET  /api/health`);
     console.log(`=============================================`);

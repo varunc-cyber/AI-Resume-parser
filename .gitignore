@@ -29,3 +29,5 @@ Thumbs.db
 # Testing & Cache
 coverage/
 .temp/
+
+backend/.mongo-data/

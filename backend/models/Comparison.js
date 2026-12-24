@@ -8,7 +8,19 @@ const skillItemSchema = new mongoose.Schema({
   tip: { type: String }
 }, { _id: false });
 
+const turnSchema = new mongoose.Schema({
+  question: String, answer: String, tools: [String],
+  original: String, draft: String, previewScore: Number, createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
 const comparisonSchema = new mongoose.Schema({
+  owner: { type: String, required: true, select: false },
+  conversation: { type: [turnSchema], default: undefined, select: false },
+  chatRevision: { type: Number, default: 0, select: false },
+  resumeProfile: mongoose.Schema.Types.Mixed,
+  jdProfile: mongoose.Schema.Types.Mixed,
+  resumeHash: { type: String, select: false },
+  jdHash: { type: String, select: false },
   fileName: {
     type: String,
     required: true,
@@ -17,6 +29,11 @@ const comparisonSchema = new mongoose.Schema({
   fileSize: {
     type: String,
     default: 'N/A'
+  },
+  roleId: {
+    type: String,
+    default: 'fullstack',
+    trim: true
   },
   jobDescriptionTitle: {
     type: String,
@@ -47,6 +64,8 @@ const comparisonSchema = new mongoose.Schema({
   },
   presentSkills: [skillItemSchema],
   missingSkills: [skillItemSchema],
+  scorecard: mongoose.Schema.Types.Mixed,
+  contextLinks: { type: mongoose.Schema.Types.Mixed, select: false },
   breakdown: {
     keywordMatch: { type: Number, default: 0 },
     technicalDepth: { type: Number, default: 0 },
@@ -54,6 +73,22 @@ const comparisonSchema = new mongoose.Schema({
     impactMetrics: { type: Number, default: 0 }
   },
   recommendations: [{ type: String }],
+  extractedResumeText: {
+    type: String,
+    default: ''
+  },
+  rawExtractedText: {
+    type: String,
+    default: ''
+  },
+  extractionStatus: {
+    type: String,
+    default: 'SUCCESS'
+  },
+  pageCount: {
+    type: Number,
+    default: 1
+  },
   extractedResumeLength: {
     type: Number,
     default: 0
@@ -65,6 +100,9 @@ const comparisonSchema = new mongoose.Schema({
 });
 
 // Index for chronological history queries
-comparisonSchema.index({ createdAt: -1 });
+comparisonSchema.index({ owner: 1, createdAt: -1 });
+
+comparisonSchema.index({ owner: 1, resumeHash: 1 });
+comparisonSchema.index({ owner: 1, jdHash: 1 });
 
 export const Comparison = mongoose.model('Comparison', comparisonSchema);

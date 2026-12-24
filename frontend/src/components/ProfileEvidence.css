@@ -1,0 +1,37 @@
+.profile-evidence {
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin-block: 1rem 1.5rem;
+  border-top: 1px solid var(--border-medium);
+}
+.source-profile {
+  padding-block: .85rem;
+  border-bottom: 1px solid var(--border-medium);
+  color: var(--text-secondary);
+  font: .875rem/1.6 var(--font-sans);
+}
+.source-profile summary {
+  cursor: pointer;
+  font: 600 1.05rem var(--font-display);
+  color: var(--text-primary);
+}
+.source-profile summary::marker, .source-profile h4 { color: #a5b4fc; }
+.source-profile summary:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 4px; }
+.source-profile h4, .source-profile p { margin: 1rem 0 .45rem; }
+.source-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: .9rem;
+  padding-block: .5rem;
+}
+.source-line strong { color: var(--text-primary); font-weight: 500; }
+.source-line small { display: block; color: var(--text-secondary); }
+.source-line blockquote {
+  margin: 0;
+  padding-left: .9rem;
+  border-left: 2px solid var(--accent-primary);
+  white-space: pre-line;
+}
+@media (max-width: 700px) {
+  .source-line { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+}

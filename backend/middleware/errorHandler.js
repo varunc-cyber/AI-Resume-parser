@@ -1,7 +1,7 @@
 import multer from 'multer';
 
 export function errorHandler(err, req, res, next) {
-  console.error(`[API Error] ${req.method} ${req.originalUrl}:`, err);
+  console.error(`[API Error] ${req.method} ${req.originalUrl}:`, err.message);
 
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
@@ -16,6 +16,13 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid identifier format.'
+    });
+  }
+
   if (err.name === 'ValidationError') {
     return res.status(400).json({
       success: false,
@@ -24,9 +31,9 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
-  const statusCode = res.statusCode !== 200 ? res.statusCode : (err.status || 500);
+  const statusCode = err.status || (res.statusCode !== 200 ? res.statusCode : 500);
 
-  res.status(statusCode).json({
+  return res.status(statusCode).json({
     success: false,
     error: err.message || 'Internal Server Error'
   });

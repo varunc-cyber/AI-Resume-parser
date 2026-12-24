@@ -1,34 +1,19 @@
-# AI Resume Parser & ATS Score Analyzer
+# ResumeLens | AI Resume Parser
 
-> Full-stack ATS resume comparison engine with a **React + Vite** frontend, an **Express + MongoDB** backend API, and a standalone **Vanilla HTML/CSS/JS** demo. Upload any PDF resume alongside a target Job Description (JD) to evaluate ATS score out of 100, identify present skills, and uncover missing keywords.
+Compare a PDF or sample resume with a job description or one of 25 role presets.
+Inspect requirement evidence, category deductions and a prioritized list of gaps.
+Open the report assistant for questions, proposed edits and preview scores.
+The React workspace requires the Express API and a Gemini key. MongoDB enables
+saved history, reuse of parsed profiles and chat. The standalone HTML demo
+is separate and does not provide these backend features.
 
----
+## Getting started
 
-## 🌟 Highlights & Features
+Use Node 24. Copy backend/.env.example to backend/.env for a fresh setup.
+Configure GEMINI_API_KEY and either LOCAL_MONGO=true for development or a valid
+MONGODB_URI. Keep secrets out of version control.
 
-- **Resume PDF & Job Description Comparison**: Compare an uploaded resume PDF directly against any target Job Description (or choose from standard role benchmarks).
-- **Express + MongoDB Backend API**:
-  - `POST /api/resume/compare`: Multi-part PDF upload + JD parsing, skill comparison, scoring, and persistence to MongoDB.
-  - `GET /api/resume/history`: Retrieve recent saved resume comparisons.
-  - `GET /api/health`: Health status & MongoDB connection check.
-- **Instant ATS Scoring (0–100)**: Evaluates resumes against targeted role criteria with dynamic circular gauge visualization and category breakdowns (Keyword Match, Technical Depth, ATS Readability).
-- **Dual Skill Matrix**:
-  - **Skills Present**: Detected technologies categorized with confidence ratings.
-  - **Skills Missing**: High-priority gap analysis with actionable tips on how to add each missing skill.
-- **Resilient Hybrid Engine**: Uses Express backend and MongoDB when available; seamlessly falls back to client-side parsing if backend is offline.
-- **Copy & Export Summary**: One-click export to clipboard for easy sharing.
-
----
-
-## 🚀 Getting Started
-
-### 1. Prerequisites
-- **Node.js** (v18+ recommended)
-- **MongoDB** (optional for local persistence — the Express server runs with in-memory fallback if MongoDB isn't active)
-
----
-
-### 2. Run the Full Stack Application
+### Run the Full Stack Application
 
 #### Option A: Run Both Frontend & Backend Together (Recommended)
 From the root directory:
@@ -64,123 +49,106 @@ Visit `http://localhost:3000` in your browser. All `/api/*` calls are automatica
 
 ---
 
-### 3. Standalone Vanilla HTML / CSS / JS Version
+### Standalone Vanilla HTML / CSS / JS Version
 
 A pure HTML, CSS, and JavaScript version is also available in [`vanilla-html-version/`](file:///e:/AI-Resume%20parser/vanilla-html-version/).
 You can open [`vanilla-html-version/index.html`](file:///e:/AI-Resume%20parser/vanilla-html-version/index.html) directly in any web browser without needing Node or any build tools!
 
 ---
 
-## 📁 Project Architecture
 
-```
-├── DECISION.md                # Requirements & architectural decisions
-├── README.md                  # Project overview & documentation
-├── package.json               # Root scripts (unified dev, build, install)
-├── .gitignore                 # Monorepo ignore rules (node_modules, dist, env)
-│
-├── frontend/                  # React + Vite Application
-│   ├── .env.example           # Frontend environment variable template
-│   ├── index.html             # HTML entry point with modern fonts
-│   ├── vite.config.js         # Vite configuration with /api proxy
-│   ├── package.json           # Frontend dependencies & scripts
-│   └── src/
-│       ├── main.jsx           # React mount root
-│       ├── App.jsx            # Main layout & state
-│       ├── index.css          # Vanilla CSS design system (dark theme)
-│       ├── services/
-│       │   └── resumeApi.js   # Encapsulated API calls (health, compare, history)
-│       ├── data/
-│       │   └── rolesData.js   # Role benchmarks & sample profiles
-│       ├── utils/
-│       │   └── pdfParser.js   # Client-side parsing fallback & utilities
-│       └── components/
-│           ├── Navbar.jsx     # Navigation header
-│           ├── Hero.jsx       # Hero headline & quick start
-│           ├── ParserSection.jsx # Core dropzone, JD input, score gauge & history
-│           ├── Features.jsx   # Value proposition cards
-│           ├── HowItWorks.jsx # Workflow stepper
-│           ├── Comparison.jsx # ATS systems coverage table
-│           ├── Faq.jsx        # FAQ accordion
-│           └── Footer.jsx     # Footer
-│
-├── backend/                   # Express + MongoDB Backend API
-│   ├── vercel.json            # Vercel serverless function configuration (@vercel/node)
-│   ├── server.js              # Express app entry point & server bootstrap
-│   ├── .env                   # Local environment variables (PORT, MONGODB_URI)
-│   ├── .env.example           # Environment template
-│   ├── config/
-│   │   └── db.js              # Mongoose database connection & status
-│   ├── models/
-│   │   └── Comparison.js      # Mongoose schema for saved comparisons
-│   ├── middleware/
-│   │   ├── uploadMiddleware.js # Multer PDF upload configuration
-│   │   └── errorHandler.js    # Centralized error handler
-│   ├── routes/
-│   │   ├── index.js           # Central API router (/api/health, /api/resume)
-│   │   └── resumeRoutes.js    # Routes for /compare, /history, /:id
-│   ├── controller/
-│   │   └── resumeController.js # Request handlers & validation
-│   ├── service/
-│   │   └── resumeService.js   # PDF extraction, JD comparison & DB storage
-│   └── utils.js               # PDF extraction, ATS algorithm & skills dictionary
-│
-└── vanilla-html-version/      # Standalone zero-build HTML/CSS/JS mock version
-    ├── index.html
-    ├── style.css
-    └── app.js
-```
+## Production setup
 
----
+The root vercel.json routes /api to the backend and other paths to the frontend.
+Configure GEMINI_API_KEY, MONGODB_URI, NODE_ENV=production and CLIENT_URL
+(the exact HTTPS frontend origin) on the server. Never expose these secrets
+through frontend variables. Verify /api/health, database connectivity, uploads,
+history and chat on a preview before promoting it. Check host-specific request
+size and duration limits separately from the local 15 MB upload limit.
 
-## 🌐 Deploying to Vercel (Multi-Service Project)
+## Local reliability checks
 
-This repository is configured to deploy as a **single Vercel project with multiple services** using the root [`vercel.json`](file:///e:/AI-Resume%20parser/vercel.json):
+Use Node 22.13+ or Node 24. Install dependencies with `npm run install:all`.
+Copy `backend/.env.example` to `backend/.env` for a new setup and configure the Gemini key.
+Run `npm run dev` and check `http://localhost:3000/api/health`.
 
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "backend": {
-      "root": "backend",
-      "framework": "express",
-      "entrypoint": "server.js"
-    },
-    "frontend": {
-      "root": "frontend",
-      "framework": "vite"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": { "service": "backend" }
-    },
-    {
-      "source": "/api",
-      "destination": { "service": "backend" }
-    },
-    {
-      "source": "/(.*)",
-      "destination": { "service": "frontend" }
-    }
-  ]
-}
-```
+- Set `LOCAL_MONGO=true` in development to run MongoDB on loopback with data under
+  `backend/.mongo-data/`. The first launch downloads MongoDB. Run one backend per data directory.
+- For Atlas, set `LOCAL_MONGO=false` and use the connection URI from the active cluster.
+  Local records stay local. Production and Vercel ignore local mode.
+- History uses an HTTP-only browser cookie. Clearing it removes access to that history.
+  Use the same hostname for subsequent visits. Legacy unowned records remain private.
+- Scans with fewer than 50 selectable letters or digits are sent as full PDFs to Gemini
+  for transcription. Text resumes send extracted text for analysis.
+- Run `npm --prefix backend test` for offline regression tests and `npm run build` for the UI.
 
-### Benefits of Vercel Services Deployment:
-1. **Single Domain**: Both frontend and backend share the exact same domain (e.g., `https://ai-resume-parser.vercel.app`).
-2. **Zero CORS Issues**: Browser requests from the frontend to `/api/*` are same-origin.
-3. **Simpler Environment Variables**: No need to configure `VITE_API_BASE_URL` with external URLs—the default relative `/api` paths work automatically.
-4. **Local Development with `vercel dev`**: Run `vercel dev` from the repository root to start all services together with identical routing.
+## ATS 1.2 scoring
 
-### Deployment Steps:
-1. Push this repository to GitHub, GitLab, or Bitbucket.
-2. In the Vercel Dashboard, click **Add New -> Project** and import the repository.
-3. Leave **Root Directory** as `./` (repository root). Vercel will detect `vercel.json` with the `services` block.
-4. In **Project Settings -> Environment Variables**, add your backend database credentials:
-   - `MONGODB_URI`: Your MongoDB Atlas connection URI (`mongodb+srv://...`)
-   - `NODE_ENV`: `production`
-5. Click **Deploy**. Both the Vite frontend and Express backend will build and deploy under your project's single URL.
+The compare and reanalysis endpoints return a versioned `scorecard`. Gemini extracts
+profiles and selects relevant job, project and qualification excerpts by index. The server
+checks source types, deduplicates skills and calculates all points. Saved comparisons
+retain their original score. Reanalyze older records to get a scorecard.
 
+| Category | Base points |
+|---|---:|
+| Core skills | 35 |
+| Relevant experience | 20 |
+| Projects and applied work | 15 |
+| Preferred skills | 10 |
+| Duties and domain | 10 |
+| Education and credentials | 10 |
 
+For roles with many required skills and few preferences, the preferred budget
+is capped at 45P/(1.5C + P), with a floor of one base point. P and C are the
+weighted counts of preferred and core skills. Remaining points move to core.
+Only applicable categories receive points. Largest-remainder allocation distributes
+100 whole points. Each category rounds its weighted earned points to the nearest integer.
+Strong, matched, partial and missing evidence earn 100%, 75%, 40% and 0%.
+Unspecified skills have 0.6 weight in core skills. Optional skills have 0.5 weight
+in preferred skills. Applied work measures the share of core skills demonstrated in
+projects or employment, using preferred skills when there are no core skills.
+A repeated keyword earns no extra credit. Date ranges use elapsed months and overlapping
+roles count once. The same verified profiles, evidence links and evaluation month
+produce the same score. Fresh Gemini extraction and interpretation can vary.
+These weights are provisional. This compatibility estimate does not predict employer decisions.
+
+## Phase 4 resume agent API
+
+Use the cookie from the browser that saved a scored comparison. Both endpoints
+require MongoDB. Older records without structured reports need reanalysis.
+
+- GET /api/resume/:id/chat returns up to 50 saved turns, oldest first.
+- POST /api/resume/:id/chat accepts JSON `{"message":"Why did I lose points?"}`
+  with 1 to 2000 characters. Send one request at a time per report. On HTTP 409,
+  refresh conversation history or reanalyze a legacy report as directed.
+- The response data contains question, answer, tools and createdAt. A verified
+  preview also returns original, draft and previewScore. An empty original
+  denotes a new summary. Show the draft for review. No edits are applied.
+
+Gemini receives the last six turns and selected report context. Rewrite previews
+may send the revised text for parsing and recalculate the score. Model verification
+can miss factual errors. Review drafts before use. Chat uses the analysis rate limit.
+
+## Phase 6 verification
+
+Run from the project root after installing all dependencies.
+
+| Command | Scope |
+|---|---|
+| `npm --prefix backend test` | Offline regression suite with mocked model responses |
+| `npm run build` | Optimized React build |
+| `npm --prefix backend run test:live` | Six synthetic comparisons and 24 exact field-set checks |
+| `node backend/benchmark/samples.mjs` | Three longer sample profiles with role presets |
+| `npm --prefix backend run test:browser` | Built frontend, isolated MongoDB and live Gemini in headless Chrome |
+
+The last three commands call Gemini and may consume quota. The browser check needs
+Chrome or a Playwright-compatible BROWSER_CHANNEL and a local MongoDB binary or
+network access for its first download. Build the frontend before running it.
+The isolated browser test covers file upload, custom jobs, requirement filtering,
+chat, reuse under a different preset, mobile history and access from another browser.
+
+The six fixtures check extracted skills, required skills, preferred skills and
+missing skills. They do not measure hiring outcomes or agreement with employer
+ATS products. Validate against independently annotated, consented resumes before
+claiming real-world accuracy. Record false positives and negatives separately.
+Treat any model timeout as an availability failure, not a low resume score.

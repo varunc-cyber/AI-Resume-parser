@@ -11,7 +11,7 @@ export default function Footer() {
           </div>
           <div>
             <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>AI Resume Parser</span>
-            <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>v1.0.0 (Client-Side)</span>
+            <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>ATS 1.0</span>
           </div>
         </div>
 

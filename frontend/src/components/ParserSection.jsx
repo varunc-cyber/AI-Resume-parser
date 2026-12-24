@@ -1,3 +1,6 @@
+import ReportChat from './ReportChat';
+import { PointBreakdown, RequirementReport } from './Scorecard';
+import ProfileEvidence from './ProfileEvidence';
 import React, { useState, useRef, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { 
@@ -6,16 +9,15 @@ import {
   Briefcase, Copy, Database, Server, History
 } from 'lucide-react';
 import { TARGET_ROLES, SAMPLE_RESUMES } from '../data/rolesData';
-import { 
-  extractTextFromPDF, 
-  analyzeResume, 
-  createCustomRoleFromJD, 
-  extractSkillsFromJobDescription, 
-  SAMPLE_CUSTOM_JD 
+import {
+  createCustomRoleFromJD,
+  extractSkillsFromJobDescription,
+  SAMPLE_CUSTOM_JD
 } from '../utils/pdfParser';
 import {
   checkBackendHealth,
   compareResumeWithBackend,
+  reanalyzeResumeWithBackend,
   fetchComparisonHistory
 } from '../services/resumeApi';
 
@@ -37,6 +39,7 @@ export default function ParserSection({
   const [extractedRawText, setExtractedRawText] = useState('');
   const [currentFileMeta, setCurrentFileMeta] = useState(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [analysisError, setAnalysisError] = useState('');
 
   // Backend, MongoDB & Gemini AI state
   const [backendConnected, setBackendConnected] = useState(false);
@@ -75,16 +78,23 @@ export default function ParserSection({
     const missingList = analysisData.missingSkills?.map((s) => s.name).join(', ') || 'None';
     const textToCopy = `AI Resume Parser Report\nFile: ${analysisData.fileName}\nScore: ${analysisData.score}/100 (${analysisData.verdict})\n\nSkills Present (${analysisData.presentSkills?.length || 0}):\n${presentList}\n\nSkills Missing (${analysisData.missingSkills?.length || 0}):\n${missingList}`;
     if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(textToCopy);
+      const report = analysisData.scorecard;
+      const details = report ? [
+        analysisData.fileName, analysisData.score + '/100 ' + analysisData.verdict,
+        ...report.categories.map(c => c.label + ' ' + c.points + '/' + c.max + ' (-' + c.deduction + ')'),
+        ...report.requirements.map(r => r.name + ' - ' + r.status + '. ' + r.reason),
+        ...analysisData.recommendations
+      ].join('\n') : textToCopy;
+      navigator.clipboard.writeText(details);
     }
     setCopiedSummary(true);
     setTimeout(() => setCopiedSummary(false), 2000);
   };
   const parsingSteps = [
     'Parsing PDF text streams...',
-    'Extracting candidate competencies & experience...',
-    'Matching against target role ATS dictionary...',
-    'Calculating score & keyword gap analysis...'
+    'Extracting skills, projects and experience...',
+    'Checking source excerpts and job requirements...',
+    'Calculating points and deductions...'
   ];
 
   const detectedJdSkills = customJdText ? extractSkillsFromJobDescription(customJdText) : [];
@@ -101,23 +111,73 @@ export default function ParserSection({
     }
   };
 
+  const runBackendReanalysis = async ({
+    resumeText = extractedRawText,
+    comparisonId = analysisData?._id || analysisData?.id || '',
+    roleId = selectedRole,
+    jobDescription = customJdText,
+    fileMeta,
+    jobDescriptionTitle = ''
+  }) => {
+    if (!resumeText && !comparisonId) return;
+
+    setAnalysisError('');
+    setIsParsing(true);
+    setParsingStep(1);
+
+    const stepInterval = setInterval(() => {
+      setParsingStep((prev) => (prev < parsingSteps.length - 1 ? prev + 1 : prev));
+    }, 300);
+
+    try {
+      const resolvedTitle = jobDescriptionTitle || (
+        roleId === 'custom'
+          ? 'Custom Job Description'
+          : TARGET_ROLES.find((r) => r.id === roleId)?.name || 'Full Stack Engineer'
+      );
+
+      const updatedResult = await reanalyzeResumeWithBackend({
+        resumeText,
+        comparisonId,
+        fileName: fileMeta?.name || currentFileMeta?.name || analysisData?.fileName || 'Resume.pdf',
+        fileSize: fileMeta?.size || currentFileMeta?.size || analysisData?.fileSize || 'N/A',
+        jobDescription: roleId === 'custom' ? jobDescription : '',
+        roleId,
+        jobDescriptionTitle: resolvedTitle
+      });
+
+      setBackendConnected(true);
+      setMongoConnected(Boolean(updatedResult.savedToDb));
+      if (updatedResult.extractedResumeText) {
+        setExtractedRawText(updatedResult.extractedResumeText);
+      }
+
+      clearInterval(stepInterval);
+      setIsParsing(false);
+      setAnalysisData(updatedResult);
+
+      if (updatedResult.score >= 80) {
+        triggerConfetti();
+      }
+    } catch (err) {
+      clearInterval(stepInterval);
+      setIsParsing(false);
+      setAnalysisError(err.message || 'Backend re-analysis failed. Please ensure the backend server is running.');
+    }
+  };
+
   const handleApplyCustomJd = (text = customJdText) => {
     if (!text || text.trim().length === 0) return;
     const customRole = createCustomRoleFromJD(text, 'Custom Job Description');
     setCustomRoleObj(customRole);
     setSelectedRole('custom');
 
-    if (extractedRawText) {
-      const result = analyzeResume(
-        extractedRawText,
-        'custom',
-        customRole,
-        currentFileMeta?.name || 'Resume.pdf'
-      );
-      setAnalysisData(result);
-      if (result.score >= 80) {
-        triggerConfetti();
-      }
+    if (extractedRawText || analysisData?._id || analysisData?.id) {
+      runBackendReanalysis({
+        roleId: 'custom',
+        jobDescription: text,
+        jobDescriptionTitle: 'Custom Job Description'
+      });
     }
   };
 
@@ -155,28 +215,15 @@ export default function ParserSection({
           pages: sample.pages
         });
         setExtractedRawText(sample.mockExtractedText);
+        setAnalysisError('');
 
-        if (roleToUse) {
-          const customResult = analyzeResume(sample.mockExtractedText, 'custom', roleToUse, sample.fileLabel);
-          setAnalysisData(customResult);
-          if (customResult.score >= 80) triggerConfetti();
-        } else {
-          setAnalysisData({
-            score: sample.presetScore,
-            verdict: sample.verdict,
-            fileName: sample.fileLabel,
-            roleTitle: TARGET_ROLES.find((r) => r.id === sample.roleId)?.name || 'Full Stack Engineer',
-            presentSkills: sample.presentSkills,
-            missingSkills: sample.missingSkills,
-            breakdown: sample.breakdown,
-            recommendations: sample.recommendations,
-            extractedLength: sample.mockExtractedText.length
-          });
-
-          if (sample.presetScore >= 80) {
-            triggerConfetti();
-          }
-        }
+        runBackendReanalysis({
+          resumeText: sample.mockExtractedText,
+          fileMeta: { name: sample.fileLabel, size: sample.fileSize },
+          comparisonId: '',
+          roleId: targetRoleId,
+          jobDescription: roleToUse ? customJdText : ''
+        });
       }
     }, 220);
   };
@@ -192,18 +239,20 @@ export default function ParserSection({
   }, [activePresetId]);
 
   const handleLoadHistory = async () => {
+    setAnalysisError('');
     try {
       const items = await fetchComparisonHistory(20);
       setHistoryItems(items);
       setShowHistoryModal(true);
     } catch (err) {
-      console.warn('Failed to fetch history:', err.message);
+      setAnalysisError(err.message || 'Failed to load comparison history from backend.');
     }
   };
 
   const handleFileUpload = async (file) => {
     if (!file) return;
 
+    setAnalysisError('');
     setIsParsing(true);
     setParsingStep(0);
     setCurrentFileMeta({
@@ -217,52 +266,33 @@ export default function ParserSection({
     }, 320);
 
     try {
-      // 1. Try comparing via Express backend API
-      let backendResult = null;
-      try {
-        const jobDescTitle = selectedRole === 'custom'
-          ? 'Custom Job Description'
-          : TARGET_ROLES.find((r) => r.id === selectedRole)?.name || 'Full Stack Engineer';
+      const jobDescTitle = selectedRole === 'custom'
+        ? 'Custom Job Description'
+        : TARGET_ROLES.find((r) => r.id === selectedRole)?.name || 'Full Stack Engineer';
 
-        backendResult = await compareResumeWithBackend({
-          file,
-          jobDescription: customJdText,
-          roleId: selectedRole,
-          jobDescriptionTitle: jobDescTitle
-        });
+      const backendResult = await compareResumeWithBackend({
+        file,
+        jobDescription: selectedRole === 'custom' ? customJdText : '',
+        roleId: selectedRole,
+        jobDescriptionTitle: jobDescTitle
+      });
 
-        if (backendResult) {
-          setBackendConnected(true);
-          setMongoConnected(Boolean(backendResult.savedToDb));
-        }
-      } catch (networkErr) {
-        console.warn('Express backend not reachable, using local fallback:', networkErr.message);
-      }
+      setBackendConnected(true);
+      setMongoConnected(Boolean(backendResult.savedToDb));
+      setExtractedRawText(backendResult.extractedResumeText || '');
 
-      // 2. Fallback to client-side parsing if backend didn't return
-      if (!backendResult) {
-        const text = await extractTextFromPDF(file);
-        setExtractedRawText(text);
-
-        const targetRoleToUse = selectedRole === 'custom' && customRoleObj ? customRoleObj : null;
-        backendResult = analyzeResume(text, selectedRole, targetRoleToUse, file.name);
-      } else {
-        setExtractedRawText(backendResult.extractedResumeText || '');
-      }
-
-      setTimeout(() => {
-        clearInterval(stepInterval);
-        setIsParsing(false);
-        setAnalysisData(backendResult);
-
-        if (backendResult.score >= 80) {
-          triggerConfetti();
-        }
-      }, 950);
-    } catch (err) {
-      console.error(err);
       clearInterval(stepInterval);
       setIsParsing(false);
+      setAnalysisData(backendResult);
+
+      if (backendResult.score >= 80) {
+        triggerConfetti();
+      }
+    } catch (err) {
+      console.error('Resume analysis failed:', err);
+      clearInterval(stepInterval);
+      setIsParsing(false);
+      setAnalysisError(err.message || 'Unable to analyze resume. Please verify the PDF and ensure the backend server is running.');
     }
   };
 
@@ -288,21 +318,22 @@ export default function ParserSection({
     setSelectedRole(newRoleId);
     if (newRoleId === 'custom') {
       setIsCustomJdOpen(true);
-      if (customRoleObj && extractedRawText) {
-        const result = analyzeResume(extractedRawText, 'custom', customRoleObj, currentFileMeta?.name || 'Resume.pdf');
-        setAnalysisData(result);
+      if (customJdText.trim().length > 15 && (extractedRawText || analysisData?._id || analysisData?.id)) {
+        runBackendReanalysis({
+          roleId: 'custom',
+          jobDescription: customJdText,
+          jobDescriptionTitle: 'Custom Job Description'
+        });
       }
     } else {
       setIsCustomJdOpen(false);
-      // Standard role selected
-      if (analysisData && extractedRawText) {
-        const result = analyzeResume(
-          extractedRawText, 
-          newRoleId, 
-          null, 
-          currentFileMeta?.name || 'Resume.pdf'
-        );
-        setAnalysisData(result);
+      if (extractedRawText || analysisData?._id || analysisData?.id) {
+        const roleTitle = TARGET_ROLES.find((r) => r.id === newRoleId)?.name || 'Full Stack Engineer';
+        runBackendReanalysis({
+          roleId: newRoleId,
+          jobDescription: '',
+          jobDescriptionTitle: roleTitle
+        });
       }
     }
   };
@@ -311,6 +342,7 @@ export default function ParserSection({
     setAnalysisData(null);
     setCurrentFileMeta(null);
     setExtractedRawText('');
+    setAnalysisError('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -444,9 +476,12 @@ export default function ParserSection({
                         setCustomJdText('');
                         setCustomRoleObj(null);
                         setSelectedRole('fullstack');
-                        if (extractedRawText) {
-                          const res = analyzeResume(extractedRawText, 'fullstack', null, currentFileMeta?.name || 'Resume.pdf');
-                          setAnalysisData(res);
+                        if (extractedRawText || analysisData?._id || analysisData?.id) {
+                          runBackendReanalysis({
+                            roleId: 'fullstack',
+                            jobDescription: '',
+                            jobDescriptionTitle: 'Full Stack Engineer'
+                          });
                         }
                       }}
                     >
@@ -471,9 +506,6 @@ export default function ParserSection({
                 value={customJdText}
                 onChange={(e) => {
                   setCustomJdText(e.target.value);
-                  if (e.target.value.trim().length > 15) {
-                    handleApplyCustomJd(e.target.value);
-                  }
                 }}
                 rows={5}
               />
@@ -513,6 +545,37 @@ export default function ParserSection({
 
           {/* Parser Content */}
           <div className="parser-body">
+            {analysisError && (
+              <div
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  padding: '0.9rem 1.15rem',
+                  marginBottom: '1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(244, 63, 94, 0.12)',
+                  border: '1px solid rgba(244, 63, 94, 0.4)',
+                  color: '#fda4af',
+                  fontSize: '0.9rem'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <AlertCircle size={18} color="#f43f5e" style={{ flexShrink: 0 }} />
+                  <span>{analysisError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAnalysisError('')}
+                  style={{ color: '#fda4af', cursor: 'pointer', fontSize: '0.95rem', padding: '0.15rem 0.4rem' }}
+                  aria-label="Dismiss error"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             {isParsing ? (
               <div className="parsing-loader-wrap">
                 <div className="loading-spinner" />
@@ -564,7 +627,7 @@ export default function ParserSection({
                   Drop your PDF resume here, or <span className="gradient-text">browse files</span>
                 </h3>
                 <p className="dropzone-hint">
-                  Supports PDF format. 100% evaluated client-side — your personal data never leaves your browser.
+                  PDF up to 15 MB. AI processes text and scanned PDFs. Results and extracted text may be saved to history.
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
@@ -622,7 +685,7 @@ export default function ParserSection({
                   {/* Left Column: ATS Score & Metrics */}
                   <div className="score-summary-card">
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
-                      Overall ATS Match Score
+                      Estimated ATS match
                     </span>
 
                     <div className="score-gauge-box">
@@ -664,56 +727,17 @@ export default function ParserSection({
                       {analysisData.verdict}
                     </div>
 
-                    {/* Breakdown bars */}
-                    <div className="breakdown-bars">
-                      <div className="bar-row">
-                        <div className="bar-label-wrap">
-                          <span>Keyword Match</span>
-                          <span style={{ fontWeight: 600 }}>{analysisData.breakdown?.keywordMatch || 80}%</span>
-                        </div>
-                        <div className="bar-track">
-                          <div 
-                            className="bar-fill" 
-                            style={{ 
-                              width: `${analysisData.breakdown?.keywordMatch || 80}%`,
-                              background: 'var(--grad-primary)'
-                            }} 
-                          />
-                        </div>
+                    {analysisData.scorecard ? (
+                      <PointBreakdown card={analysisData.scorecard} score={analysisData.score} />
+                    ) : (
+                      <div className="breakdown-bars">
+                        {Object.entries(analysisData.breakdown || {}).map(([key,value]) => (
+                          <div key={key} className="bar-label-wrap">
+                            <span>{key.replace(/([A-Z])/g,' $1')}</span><span>{value}%</span>
+                          </div>
+                        ))}
                       </div>
-
-                      <div className="bar-row">
-                        <div className="bar-label-wrap">
-                          <span>Technical Depth</span>
-                          <span style={{ fontWeight: 600 }}>{analysisData.breakdown?.technicalDepth || 75}%</span>
-                        </div>
-                        <div className="bar-track">
-                          <div 
-                            className="bar-fill" 
-                            style={{ 
-                              width: `${analysisData.breakdown?.technicalDepth || 75}%`,
-                              background: '#8b5cf6'
-                            }} 
-                          />
-                        </div>
-                      </div>
-
-                      <div className="bar-row">
-                        <div className="bar-label-wrap">
-                          <span>ATS Readability</span>
-                          <span style={{ fontWeight: 600 }}>{analysisData.breakdown?.readabilityScore || 85}%</span>
-                        </div>
-                        <div className="bar-track">
-                          <div 
-                            className="bar-fill" 
-                            style={{ 
-                              width: `${analysisData.breakdown?.readabilityScore || 85}%`,
-                              background: '#06b6d4'
-                            }} 
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Right Column: Skills Present vs Missing */}
@@ -731,7 +755,7 @@ export default function ParserSection({
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <Sparkles size={16} color="#818cf8" />
                             <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#c7d2fe', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                              AI Executive Assessment
+                              Match assessment
                             </span>
                           </div>
                           {analysisData.engine && (
@@ -758,6 +782,12 @@ export default function ParserSection({
                       </div>
                     )}
 
+                    <ReportChat key={`chat-${analysisData._id || analysisData.id || "unsaved"}`} report={analysisData} />
+                    <ProfileEvidence analysis={analysisData} />
+
+                    {analysisData.scorecard ? (
+                      <RequirementReport key={analysisData._id || analysisData.jobDescriptionText || selectedRole} card={analysisData.scorecard} />
+                    ) : (
                     <div className="skills-analysis-grid">
                       {/* Skills Present */}
                       <div className="analysis-panel">
@@ -815,6 +845,8 @@ export default function ParserSection({
                         </div>
                       </div>
                     </div>
+
+                    )}
 
                     {/* Recommendations Box */}
                     <div className="recommendations-box">
@@ -987,6 +1019,18 @@ export default function ParserSection({
                           style={{ fontSize: '0.75rem', padding: '0.3rem 0.65rem' }}
                           onClick={() => {
                             setAnalysisData(item);
+                            setExtractedRawText(item.extractedResumeText || '');
+                            setCurrentFileMeta({
+                              name: item.fileName,
+                              size: item.fileSize,
+                              pages: item.pageCount || 1
+                            });
+                            if (item.roleId) {
+                              setSelectedRole(item.roleId);
+                            }
+                            if (item.jobDescriptionText) {
+                              setCustomJdText(item.jobDescriptionText);
+                            }
                             setShowHistoryModal(false);
                           }}
                         >

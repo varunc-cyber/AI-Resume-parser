@@ -5,22 +5,22 @@ export default function HowItWorks() {
     {
       num: '01',
       title: 'Select Role & Drop PDF',
-      desc: 'Pick your dream role benchmark or test instantly using our preloaded sample profiles. Drag & drop any PDF resume.'
+      desc: 'Choose a role or paste a job description, then upload a PDF or select a sample.'
     },
     {
       num: '02',
-      title: 'In-Browser Text Extraction',
-      desc: 'Our client-side engine strips text streams, parses structural sections, and isolates candidate technical competencies.'
+      title: 'Extract the facts',
+      desc: 'AI extracts skills, qualifications and responsibilities. The server checks excerpts against the source text.'
     },
     {
       num: '03',
-      title: 'ATS Algorithm Scoring',
-      desc: 'Skills are weighted by priority (Critical vs Recommended) to generate an accurate 0–100 ATS compatibility grade.'
+      title: 'Compare the evidence',
+      desc: 'The scoring rules weigh job requirements and give more credit for demonstrated work.'
     },
     {
       num: '04',
-      title: 'Plug Missing Keywords & Ship',
-      desc: 'Review the missing skills checklist, inject high-value keywords into your projects, and re-test until you hit 85+ score!'
+      title: 'Review the gaps',
+      desc: 'Open a requirement to see the source wording and improve your resume with accurate examples.'
     }
   ];
 

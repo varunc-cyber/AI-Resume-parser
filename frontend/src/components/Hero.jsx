@@ -10,7 +10,7 @@ export default function Hero({ onUploadClick, onLoadSample }) {
         </h1>
 
         <p className="hero-subtitle">
-          Upload your PDF resume below to instantly get your score out of 100, see what skills are present, and discover what critical skills are missing before submitting applications.
+          Upload your PDF resume below to compare it with a job description, inspect the evidence and see where you lost points.
         </p>
 
         <div className="hero-cta-group">
@@ -27,20 +27,20 @@ export default function Hero({ onUploadClick, onLoadSample }) {
 
         <div className="hero-stats-row">
           <div className="stat-item">
-            <span className="stat-num gradient-text">98.4%</span>
-            <span className="stat-label">ATS Accuracy Rate</span>
+            <span className="stat-num gradient-text">6</span>
+            <span className="stat-label">Scoring categories</span>
           </div>
           <div className="stat-item">
-            <span className="stat-num">0.8s</span>
-            <span className="stat-label">Instant Parse Time</span>
+            <span className="stat-num">4</span>
+            <span className="stat-label">Evidence levels</span>
           </div>
           <div className="stat-item">
-            <span className="stat-num" style={{ color: '#10b981' }}>100%</span>
-            <span className="stat-label">Client-Side Private</span>
+            <span className="stat-num" style={{ color: '#10b981' }}>5</span>
+            <span className="stat-label">Role presets</span>
           </div>
           <div className="stat-item">
-            <span className="stat-num">120+</span>
-            <span className="stat-label">Skills Indexed</span>
+            <span className="stat-num">100</span>
+            <span className="stat-label">Possible points</span>
           </div>
         </div>
       </div>

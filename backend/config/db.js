@@ -1,40 +1,41 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
-let isConnected = false;
+export const localMongo = env.nodeEnv === 'development' && !process.env.VERCEL &&
+  process.env.LOCAL_MONGO === 'true';
 
 export async function connectDB() {
-  if (mongoose.connection.readyState >= 1) {
-    isConnected = true;
-    return;
-  }
-
-  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/ai-resume-parser';
-
+  if (isDbConnected()) return;
+  let uri = env.mongoUri;
   try {
-    const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 4000,
-      connectTimeoutMS: 5000,
-    });
-
-    isConnected = true;
-    console.log(`[MongoDB] Connected successfully: ${conn.connection.host}/${conn.connection.name}`);
+    if (localMongo) {
+      const { MongoMemoryServer } = await import('mongodb-memory-server-core');
+      const dbPath = fileURLToPath(new URL('../.mongo-data/', import.meta.url));
+      await mkdir(dbPath, { recursive: true });
+      const server = await MongoMemoryServer.create({
+        binary: { version: '7.0.24' },
+        instance: { dbPath, storageEngine: 'wiredTiger', ip: '127.0.0.1' }
+      });
+      uri = server.getUri('ai-resume-parser');
+      const shutdown = async () => {
+        await mongoose.disconnect();
+        await server.stop({ doCleanup: false });
+        process.exit(0);
+      };
+      process.once('SIGTERM', shutdown);
+      process.once('SIGINT', shutdown);
+    }
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000, connectTimeoutMS: 5000 });
+    console.log(localMongo ? '[MongoDB] Local disk storage connected.' : '[MongoDB] Connected.');
   } catch (error) {
-    isConnected = false;
-    console.warn(`[MongoDB Warning] Could not connect to MongoDB at ${uri}: ${error.message}`);
-    console.warn(`[MongoDB Note] The Express server will continue running. Resume comparison operations work in memory, and results will be saved to MongoDB once the database is active.`);
+    console.warn('[MongoDB] History unavailable.', error.code === 'ENOTFOUND'
+      ? 'Check the Atlas hostname in MONGODB_URI.'
+      : error.code || error.name);
   }
-
-  mongoose.connection.on('disconnected', () => {
-    isConnected = false;
-    console.warn('[MongoDB] Disconnected from database.');
-  });
-
-  mongoose.connection.on('reconnected', () => {
-    isConnected = true;
-    console.log('[MongoDB] Reconnected to database.');
-  });
 }
 
 export function isDbConnected() {
-  return isConnected && mongoose.connection.readyState === 1;
+  return mongoose.connection.readyState === 1;
 }
