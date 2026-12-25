@@ -2,7 +2,7 @@
 
 [Try the live app](https://ai-resume-parser-brown.vercel.app/) · [Quick start](#quick-start) · [Scoring](#ats-12-scoring) · [API](#api) · [Deployment](#deployment)
 
-[![ResumeLens CI](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml/badge.svg?branch=main)](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml) ? [MIT license](LICENSE) ? [Contribute](CONTRIBUTING.md) ? [Security](SECURITY.md) ? [Release notes](CHANGELOG.md)
+[![ResumeLens CI](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml/badge.svg?branch=main)](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml) · [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md)
 
 ResumeLens shows which job requirements a resume supports and quotes the evidence behind each match. You can use the matcher independently or run the full resume analysis app.
 

@@ -49,7 +49,7 @@ export default function PrivateCheck() {
     {!!rows.length && <section aria-live="polite">
       <h3>{rows.length} skills reviewed</h3>
       {rows.map(row => <article key={row.name}>
-        <strong>{row.name}</strong><span>{row.priority} ? {row.status}</span>
+        <strong>{row.name}</strong><span>{row.priority} · {row.status}</span>
         <p>{row.reason}</p>
         {row.evidence.map(line => <q key={line}>{line}</q>)}
       </article>)}

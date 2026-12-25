@@ -32,7 +32,7 @@ try {
   await button('Check skills').click();
   await page.getByText('4 skills reviewed').waitFor();
   assert.deepEqual(await page.locator('.local-check article span').allTextContents(),
-    ['Required ? strong', 'Required ? matched', 'Required ? partial', 'Preferred ? missing']);
+    ['Required · strong', 'Required · matched', 'Required · partial', 'Preferred · missing']);
   assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.keyboard.press('Escape');
   await button('Check skills without uploading').click();
