@@ -18,7 +18,7 @@
     "ats-scoring"
   ],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "@napi-rs/canvas": "0.1.80",
     "cors": "^2.8.5",
