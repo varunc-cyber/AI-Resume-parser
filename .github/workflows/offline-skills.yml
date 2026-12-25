@@ -20,3 +20,4 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm run build
       - run: node backend/benchmark/private.mjs
+      - run: npm run pack:matcher

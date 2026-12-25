@@ -2,7 +2,15 @@
 
 [Try the live app](https://ai-resume-parser-brown.vercel.app/) · [Quick start](#quick-start) · [Scoring](#ats-12-scoring) · [API](#api) · [Deployment](#deployment)
 
-ResumeLens compares a PDF resume with a job description and shows which requirements the resume supports. Each report includes an estimated score out of 100, evidence from the resume, and a prioritized list of gaps.
+[![ResumeLens CI](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml/badge.svg?branch=main)](https://github.com/varunc-cyber/AI-Resume-parser/actions/workflows/offline-skills.yml) ? [MIT license](LICENSE) ? [Contribute](CONTRIBUTING.md) ? [Security](SECURITY.md) ? [Release notes](CHANGELOG.md)
+
+ResumeLens shows which job requirements a resume supports and quotes the evidence behind each match. You can use the matcher independently or run the full resume analysis app.
+
+| Goal | Start here | Where your data goes |
+| --- | --- | --- |
+| Quickly check a skills list | Select **Check skills without uploading** in the live app, then **Load example** and **Check skills** | Entries stay in the current tab and clear when you close the dialog |
+| Integrate matching into a project | Follow the [JavaScript package guide](docs/matcher.md) or run the CLI below | Local processing without runtime dependencies |
+| Review a complete resume | Upload a PDF, DOCX or TXT and select a role | The server analyzes your resume with the configured AI provider and saves results if MongoDB is connected |
 
 ## Try the skill matcher offline
 
@@ -26,9 +34,15 @@ Pass your own JSON file or pipe JSON through standard input. Use a nonempty `req
 
 This command compares structured inputs locally. PDF extraction and full scoring are separate web features. Output may repeat personal information from your input. Keep it private and use only fictional data in [contributions](CONTRIBUTING.md).
 
+## Benchmark
+
+Run **node backend/benchmark/offline.mjs** with Node 24. The [ten synthetic fixtures](examples/benchmark.json) reproduce 40/40 expected labels across nine strong, eleven matched, seven partial and thirteen missing requirements. The checks include reversed relationships, aliases, negation and similar names such as Java and JavaScript.
+
+These examples are authored regression tests. Measuring general accuracy would require independent annotations on a separate set of consented resumes. See [contribution guidance](CONTRIBUTING.md) for adding edge cases.
+
 ## Try a comparison
 
-1. Choose a sample resume or upload a PDF. The app accepts files up to 15 MB. Hosting limits may be lower.
+1. Choose a sample resume or upload a PDF, DOCX or UTF-8 TXT file. The app accepts files up to 15 MB. Hosting limits may be lower.
 2. Pick one of [25 role presets](backend/catalog.js) and customize its job description, or paste your own description of 16 to 16,000 characters.
 3. Select **Analyze resume**. Review the category scores, then inspect the evidence for partial and missing requirements.
 4. On a saved report, select **Ask AI about this report**. Try “Which requirement cost me the most points?” or request a summary rewrite. Review the draft and any preview score before editing your resume. The original PDF stays unchanged.
@@ -71,7 +85,15 @@ Open [ResumeLens](http://localhost:3000) and check [API health](http://localhost
 
 The [standalone HTML demo](vanilla-html-version/index.html) can also be opened locally without Node.js. It runs separately from the React workspace and does not provide the server features.
 
+### Experimental local model
+
+For self-hosted text analysis, run Ollama on the same machine as the backend with a locally installed model that supports structured JSON output. Set OLLAMA_MODEL to that model name in backend/.env and restart the backend. Check that /api/health returns localAnalysis set to true. This setting takes precedence over the cloud key. The adapter uses loopback port 11434 and does not retry with a cloud provider. Scanned PDFs and chat are disabled in this mode. MongoDB storage is independent of the model choice.
+
+The adapter has automated tests using simulated responses. Test your selected model with fictional documents before relying on its results.
+
 ## Data and privacy
+
+- **DOCX and TXT** are decoded in the browser before full analysis. Only extracted text and metadata are sent for these formats. The DOCX reader processes body paragraphs, skips images and headers, and limits uncompressed document XML to 4 MB. Resume text is limited to 80,000 characters.
 
 - **Analysis** sends extracted resume text and the job description to the AI provider. If the PDF contains fewer than 50 selectable letters or digits, the full PDF is sent for transcription. Use a sample if you prefer to avoid sharing personal information.
 - **Saved reports** can include resume text, parsed profiles, scores, and conversations in MongoDB. The API scopes access with an HTTP-only browser cookie.
@@ -140,6 +162,8 @@ Run from the project root after installing all dependencies.
 |---|---|
 | `npm --prefix backend test` | Offline regression suite with mocked model responses |
 | `npm run build` | Optimized React build |
+| `node backend/benchmark/private.mjs` | Built frontend with mocked API in Chrome, including privacy and file checks |
+| `npm run pack:matcher` | Build an npm archive and test a clean offline install |
 | `npm --prefix backend run test:live` | Six synthetic comparisons and 24 exact field-set checks |
 | `node backend/benchmark/samples.mjs` | Three longer sample profiles with role presets |
 | `npm --prefix backend run test:browser` | Built frontend, isolated MongoDB and live AI requests in headless Chrome |

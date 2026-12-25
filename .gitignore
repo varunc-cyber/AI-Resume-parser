@@ -31,3 +31,5 @@ coverage/
 .temp/
 
 backend/.mongo-data/
+
+resumelens-matcher-*.tgz

@@ -11,7 +11,8 @@
     "dev:backend": "npm --prefix backend run dev",
     "start:backend": "npm --prefix backend start",
     "start": "npm run start:backend",
-    "install:all": "npm install && npm --prefix frontend install && npm --prefix backend install"
+    "install:all": "npm install && npm --prefix frontend install && npm --prefix backend install",
+    "pack:matcher": "node scripts/pack.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"
