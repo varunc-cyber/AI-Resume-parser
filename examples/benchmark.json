@@ -1,0 +1,238 @@
+[
+  {
+    "id": "frontend",
+    "input": {
+      "required": [
+        "JS",
+        "React",
+        "Java",
+        "Vue.js"
+      ],
+      "skills": [
+        "reactjs"
+      ],
+      "work": [
+        "Built JavaScript tools."
+      ]
+    },
+    "expected": [
+      "strong",
+      "matched",
+      "missing",
+      "missing"
+    ]
+  },
+  {
+    "id": "infra",
+    "input": {
+      "required": [
+        "AWS",
+        "K8s",
+        "Docker",
+        "Terraform"
+      ],
+      "skills": [
+        "EC2",
+        "EKS",
+        "Terraform"
+      ],
+      "work": [
+        "Deployed Docker images."
+      ]
+    },
+    "expected": [
+      "partial",
+      "partial",
+      "strong",
+      "matched"
+    ]
+  },
+  {
+    "id": "database",
+    "input": {
+      "required": [
+        "SQL",
+        "MySQL",
+        "Postgres",
+        "Redis"
+      ],
+      "skills": [
+        "PostgreSQL"
+      ],
+      "work": [
+        "Optimized Redis lookups."
+      ]
+    },
+    "expected": [
+      "matched",
+      "missing",
+      "matched",
+      "strong"
+    ]
+  },
+  {
+    "id": "languages",
+    "input": {
+      "required": [
+        "C",
+        "C++",
+        "C#",
+        "Go"
+      ],
+      "skills": [
+        "Golang",
+        "CSharp"
+      ],
+      "work": [
+        "Built a C++ compiler."
+      ]
+    },
+    "expected": [
+      "missing",
+      "strong",
+      "matched",
+      "matched"
+    ]
+  },
+  {
+    "id": "negation",
+    "input": {
+      "required": [
+        "Java",
+        "Python",
+        "Docker",
+        "Git"
+      ],
+      "skills": [
+        "Git"
+      ],
+      "work": [
+        "Never used Java.",
+        "Built services without using Docker.",
+        "Tested Python scripts."
+      ]
+    },
+    "expected": [
+      "missing",
+      "strong",
+      "missing",
+      "matched"
+    ]
+  },
+  {
+    "id": "platform",
+    "input": {
+      "required": [
+        "Java",
+        "Node.js",
+        "REST APIs",
+        "CI/CD"
+      ],
+      "skills": [
+        "Spring Boot",
+        "Express",
+        "HTTP APIs",
+        "Jenkins"
+      ],
+      "work": []
+    },
+    "expected": [
+      "partial",
+      "partial",
+      "partial",
+      "partial"
+    ]
+  },
+  {
+    "id": "combined",
+    "input": {
+      "required": [
+        "Pandas & NumPy",
+        "Git & GitHub Workflow",
+        "AWS / Cloud",
+        "Rust"
+      ],
+      "skills": [
+        "Pandas",
+        "Git",
+        "GitHub",
+        "Azure"
+      ],
+      "work": []
+    },
+    "expected": [
+      "partial",
+      "matched",
+      "matched",
+      "missing"
+    ]
+  },
+  {
+    "id": "suffix",
+    "input": {
+      "required": [
+        "JS",
+        "TypeScript",
+        "Node.js",
+        "Next.js"
+      ],
+      "skills": [],
+      "work": [
+        "Built Node.js services and deployed Next.js apps."
+      ]
+    },
+    "expected": [
+      "missing",
+      "missing",
+      "strong",
+      "strong"
+    ]
+  },
+  {
+    "id": "data",
+    "input": {
+      "required": [
+        "Python",
+        "ML",
+        "SQL",
+        "Kafka"
+      ],
+      "skills": [
+        "SQLite",
+        "ML"
+      ],
+      "work": [
+        "Trained Python models.",
+        "Integrated Kafka streams."
+      ]
+    },
+    "expected": [
+      "strong",
+      "matched",
+      "matched",
+      "strong"
+    ]
+  },
+  {
+    "id": "boundaries",
+    "input": {
+      "required": [
+        "SQL",
+        "Git",
+        "React",
+        "Java"
+      ],
+      "skills": [],
+      "work": [
+        "Built NoSQL tools with GitHub and JavaScript.",
+        "Used reactive programming."
+      ]
+    },
+    "expected": [
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+    ]
+  }
+]
