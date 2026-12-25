@@ -4,6 +4,28 @@
 
 ResumeLens compares a PDF resume with a job description and shows which requirements the resume supports. Each report includes an estimated score out of 100, evidence from the resume, and a prioritized list of gaps.
 
+## Try the skill matcher offline
+
+With Node.js 24, run these commands from the cloned repository. No installation, API key or database is needed.
+
+```sh
+node backend/audit.js examples/skills.json
+node --test backend/test/audit.test.js
+```
+
+The [synthetic example](examples/skills.json) illustrates how the web app's matcher weighs different kinds of evidence.
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| JavaScript | strong | A project describes building a dashboard with it |
+| SQL | matched | PostgreSQL appears in the skills list |
+| AWS | partial | EC2 covers part of the requirement |
+| Docker | missing | No supporting example |
+
+Pass your own JSON file or pipe JSON through standard input. Use a nonempty `required` list and optional `preferred`, `skills` and `work` lists. Supply one skill per entry or one work excerpt per line in the work array. Each array accepts up to 100 strings of up to 500 characters each.
+
+This command compares structured inputs locally. PDF extraction and full scoring are separate web features. Output may repeat personal information from your input. Keep it private and use only fictional data in [contributions](CONTRIBUTING.md).
+
 ## Try a comparison
 
 1. Choose a sample resume or upload a PDF. The app accepts files up to 15 MB. Hosting limits may be lower.

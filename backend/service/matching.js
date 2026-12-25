@@ -1,4 +1,4 @@
-﻿import { contains, mentionsSkill, normalizeSkill } from './profileSchema.js';
+﻿import { contains, mentionsSkill, normalizeSkill } from './skillTerms.js';
 
 // Direction matters. A database product can demonstrate SQL, but SQL alone cannot prove MySQL.
 const relations = new Map([

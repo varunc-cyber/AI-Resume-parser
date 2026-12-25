@@ -1,0 +1,17 @@
+{
+  "required": [
+    "JavaScript",
+    "SQL",
+    "AWS"
+  ],
+  "preferred": [
+    "Docker"
+  ],
+  "skills": [
+    "PostgreSQL",
+    "EC2"
+  ],
+  "work": [
+    "Built a JavaScript dashboard for order tracking."
+  ]
+}
