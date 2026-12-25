@@ -119,6 +119,7 @@ async function generate(contents, mode, signal, allowedFunctionNames) {
 }
 
 export async function runAgent(report, question) {
+  if (process.env.OLLAMA_MODEL?.trim()) throw failure(503,'Chat is unavailable in local mode.');
   if (!isGeminiKeyValid(process.env.GEMINI_API_KEY)) throw failure(503,'The AI service is not configured.');
   const rewrite = /\b(rewrite|rephrase|redraft|revise|polish|reword)\b/i.test(question);
   const state = {used:new Set(),attempts:0};

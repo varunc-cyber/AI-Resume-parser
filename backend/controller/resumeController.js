@@ -145,7 +145,8 @@ export class ResumeController {
       timestamp: new Date().toISOString(),
       mongoConnected: isDbConnected(),
       geminiConfigured: isGeminiKeyValid(process.env.GEMINI_API_KEY),
-      model: env.geminiModel
+      localAnalysis: Boolean(process.env.OLLAMA_MODEL?.trim()),
+      model: process.env.OLLAMA_MODEL?.trim() || env.geminiModel
     });
   }
 }

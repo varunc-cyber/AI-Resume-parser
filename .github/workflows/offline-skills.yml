@@ -1,11 +1,11 @@
-name: Offline skill matching
+name: ResumeLens CI
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  audit:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,5 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test backend/test/audit.test.js
       - run: node backend/audit.js examples/skills.json
+      - run: node backend/benchmark/offline.mjs
+      - run: npm ci --prefix backend
+      - run: npm --prefix backend test
+      - run: npm ci --prefix frontend
+      - run: npm run build
+      - run: node backend/benchmark/private.mjs

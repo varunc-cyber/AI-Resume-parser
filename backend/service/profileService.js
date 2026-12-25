@@ -22,7 +22,7 @@ export async function parseDraft(text) {
 async function extract(owner, kind, source) {
   const [schema, prompt] = definitions[kind];
   const key = createHash('sha256')
-    .update('profile-v4:' + source)
+    .update('profile-v4:' + (process.env.OLLAMA_MODEL?.trim() ? 'ollama:' + process.env.OLLAMA_MODEL.trim() + ':' : '') + source)
     .digest('hex');
   const field = kind + 'Profile';
   const hash = kind + 'Hash';

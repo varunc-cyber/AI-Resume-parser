@@ -59,7 +59,7 @@ export function validateEnv() {
     warnings.push('MONGODB_URI is not set. Falling back to local mongodb://localhost:27017/ai-resume-parser.');
   }
 
-  if (!isGeminiKeyValid()) {
+  if (!process.env.OLLAMA_MODEL?.trim() && !isGeminiKeyValid()) {
     warnings.push('GEMINI_API_KEY is missing or using placeholder value. AI analysis endpoints will return a configuration error until a valid key is set.');
   }
 

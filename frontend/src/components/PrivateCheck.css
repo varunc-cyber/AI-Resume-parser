@@ -1,0 +1,35 @@
+.private-link, .local-actions button {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 0;
+  margin-top: 12px;
+}
+.local-actions, .local-check article {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.local-check label { display: block; margin: 14px 0; font-weight: 650; }
+.local-check textarea {
+  display: block;
+  margin-top: 5px;
+  padding: 10px;
+  line-height: 1.4;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  border: 1px solid #94b5a8;
+  border-radius: 8px;
+  resize: vertical;
+  width: 100%;
+}
+.local-check article {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-medium);
+  overflow-wrap: anywhere;
+}
+.local-check article p { width: 100%; }
+.local-check article span { color: var(--accent-primary); }
+.local-check q { border-left: 3px solid #94b5a8; padding-left: 10px; }

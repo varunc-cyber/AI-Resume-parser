@@ -1,3 +1,5 @@
+import PrivateCheck from './components/PrivateCheck';
+import { readDocument } from './utils/document';
 ﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -62,7 +64,7 @@ function Sheet({ title, close, children }) {
   );
 }
 
-function Report({ data, edit, reset }) {
+function Report({ localAnalysis, data, edit, reset }) {
   const [copy, setCopy] = useState('Copy report');
   const card = data.scorecard;
   async function copyReport() {
@@ -115,7 +117,7 @@ function Report({ data, edit, reset }) {
         <section className="paper review">
           <h2>Match summary</h2>
           <p>{data.summary}</p>
-          <ReportChat report={data} />
+          {localAnalysis ? <p>Local analysis supports text only. Report chat is unavailable.</p> : <ReportChat report={data} />}
           <h3>What to improve</h3>
           <ol>
             {data.recommendations.map((tip, i) => (
@@ -189,8 +191,8 @@ export default function App() {
   function selectFile(f) {
     setDrag(false);
     if (!f) return;
-    if (!/\.pdf$/i.test(f.name) || !f.size || f.size > 15 * 1024 * 1024) {
-      setError('Choose a non-empty PDF up to 15 MB.');
+    if (!/\.(pdf|docx|txt)$/i.test(f.name) || !f.size || f.size > 15 * 1024 * 1024) {
+      setError('Choose a non-empty PDF, DOCX or TXT file up to 15 MB.');
       return;
     }
     setResume({ file: f, name: f.name, size: (f.size / 1024).toFixed(1) + ' KB' });
@@ -226,11 +228,12 @@ export default function App() {
       jobDescriptionTitle: custom ? '' : title.name,
     };
     try {
-      const result = resume.file
+      const localFile = resume.file && !/\.pdf$/i.test(resume.file.name);
+      const result = resume.file && !localFile
         ? await compareResumeWithBackend({ ...target, file: resume.file })
         : await reanalyzeResumeWithBackend({
             ...target,
-            resumeText: resume.id ? '' : resume.text,
+            resumeText: localFile ? await readDocument(resume.file) : resume.id ? '' : resume.text,
             comparisonId: resume.id || '',
             fileName: resume.name,
             fileSize: resume.size,
@@ -277,7 +280,7 @@ export default function App() {
         </div>
       </header>
       {report ? (
-        <Report key={report._id} data={report} reset={reset} edit={() => setReport(null)} />
+        <Report localAnalysis={health?.localAnalysis} key={report._id} data={report} reset={reset} edit={() => setReport(null)} />
       ) : (
         <main className="wrap">
           <div className="intro">
@@ -286,6 +289,9 @@ export default function App() {
               <p className="subtitle">
                 Compare your resume with a job, see what’s missing and get specific feedback.
               </p>
+              <button className="private-link" onClick={() => setModal('Private skill check')}>
+                <ShieldCheck /> Check skills without uploading
+              </button>
             </div>
             <ReviewArt />
           </div>
@@ -299,7 +305,7 @@ export default function App() {
                 <input
                   ref={file}
                   type="file"
-                  accept=".pdf,application/pdf"
+                  accept=".pdf,.docx,.txt,application/pdf"
                   hidden
                   onChange={(e) => {
                     selectFile(e.target.files[0]);
@@ -322,7 +328,7 @@ export default function App() {
                 >
                   <span className="upload-icon">{resume ? <Check /> : <Upload />}</span>
                   <strong>{resume?.name || 'Drop your resume here'}</strong>
-                  <span>{resume?.size || 'PDF only, up to 15 MB'}</span>
+                  <span>{resume?.size || 'PDF, DOCX or TXT, up to 15 MB'}</span>
                   <span className="browse">{resume ? 'Replace file' : 'Browse files'}</span>
                 </button>
                 <button type="button" className="link" onClick={() => setModal('Sample resumes')}>
@@ -458,11 +464,11 @@ export default function App() {
               Checking source evidence and calculating your score. Scanned PDFs may take longer.
             </p>
           )}
-          {health && (health.status !== 'UP' || !health.geminiConfigured || !health.mongoConnected) && (
+          {health && (health.status !== 'UP' || (!health.localAnalysis && !health.geminiConfigured) || !health.mongoConnected) && (
             <p className="notice">
               {health.status !== 'UP'
                 ? 'Server unavailable.'
-                : !health.geminiConfigured
+                : (!health.localAnalysis && !health.geminiConfigured)
                   ? 'The AI service needs a server API key.'
                   : 'History and chat are offline. You can still analyze a resume.'}
               <button className="link" onClick={() => checkBackendHealth().then(setHealth)}>
@@ -540,6 +546,7 @@ export default function App() {
                 <ChevronRight />
               </button>
             ))}
+          {modal === 'Private skill check' && <PrivateCheck />}
           {modal === 'History' &&
             (historyError ? (
               <p role="alert">{historyError}</p>
@@ -565,7 +572,7 @@ export default function App() {
             <>
               <h3>Choose a target</h3>
               <p>
-                Upload a PDF or use a sample. Paste a job description or select a preset role and preview
+                Upload a PDF, DOCX or TXT file or use a sample. Paste a job description or select a preset role and preview
                 its requirements.
               </p>
               <h3>Review the evidence</h3>
