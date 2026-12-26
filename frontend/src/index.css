@@ -341,7 +341,10 @@ small,
   margin-block: 32px;
   padding-bottom: 12px;
 }
-.foot span {
+.foot { flex-wrap: wrap; gap: 10px; }
+.foot a {
+  color: inherit;
+  text-underline-offset: 3px;
   font-weight: 650;
 }
 .notice,

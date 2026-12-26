@@ -27,7 +27,9 @@ try {
   const traffic = [];
   const track = request => traffic.push(request.url());
   page.on('request', track);
-  await button('Check skills without uploading').click();
+  const trigger = button('Check skills without uploading');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
   await button('Load example').click();
   await button('Check skills').click();
   await page.getByText('4 skills reviewed').waitFor();
@@ -35,9 +37,13 @@ try {
     ['Required · strong', 'Required · matched', 'Required · partial', 'Preferred · missing']);
   assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.keyboard.press('Escape');
-  await button('Check skills without uploading').click();
+  await page.locator('dialog').waitFor({ state: 'detached' });
+  assert.ok(await trigger.evaluate(el => el === document.activeElement), 'Escape restores trigger focus');
+  await trigger.click();
   assert.equal(await page.getByLabel('Required skills', { exact: true }).inputValue(), '');
-  await page.keyboard.press('Escape');
+  await button('Close').click();
+  await page.locator('dialog').waitFor({ state: 'detached' });
+  assert.ok(await trigger.evaluate(el => el === document.activeElement), 'Close restores trigger focus');
   assert.deepEqual(traffic, []);
   page.off('request', track);
   const text = 'Built JavaScript tools and tested services using Docker and PostgreSQL.';

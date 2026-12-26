@@ -1,0 +1,32 @@
+name: Skill matching discrepancy
+description: Report a missing, incorrect or overly generous skill match using fictional data.
+title: "[Matcher] "
+body:
+  - type: markdown
+    attributes:
+      value: Public issue. Use invented examples only. For privacy or security concerns follow SECURITY.md.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you see this?
+      options:
+        - Private skill check
+        - CLI or JavaScript module
+        - Full analysis
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal fictional example
+      description: Supply the requirement and a made-up skill or work excerpt.
+      placeholder: "Requirement: Java. Work: Built a dashboard in JavaScript."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual match
+      description: Include the version or commit if known.
+    validations:
+      required: true

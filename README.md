@@ -12,6 +12,10 @@ ResumeLens shows which job requirements a resume supports and quotes the evidenc
 | Integrate matching into a project | Follow the [JavaScript package guide](docs/matcher.md) or run the CLI below | Local processing without runtime dependencies |
 | Review a complete resume | Upload a PDF, DOCX or TXT and select a role | The server analyzes your resume with the configured AI provider and saves results if MongoDB is connected |
 
+## Report a mismatch
+
+If a skill was missed or credited incorrectly, [share a fictional example](https://github.com/varunc-cyber/AI-Resume-parser/issues/new?template=matching.yml). Include the expected and actual result. GitHub issues are public. Leave out real resumes, personal details and credentials.
+
 ## Try the skill matcher offline
 
 With Node.js 24, run these commands from the cloned repository. No installation, API key or database is needed.

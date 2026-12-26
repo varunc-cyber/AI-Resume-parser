@@ -38,8 +38,10 @@ import '@fontsource/source-serif-4/latin-500.css';
 
 function Sheet({ title, close, children }) {
   const ref = useRef(null);
-  useEffect(() => {
-    ref.current.showModal();
+  React.useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
   }, []);
   return (
     <dialog
@@ -480,7 +482,7 @@ export default function App() {
         </main>
       )}
       <footer className="wrap foot">
-        <span>ResumeLens</span>
+        <a href="https://github.com/varunc-cyber/AI-Resume-parser" target="_blank" rel="noopener noreferrer">ResumeLens on GitHub</a>
         <button onClick={() => setModal('Data and privacy')}>Data and privacy</button>
       </footer>
       {modal && (

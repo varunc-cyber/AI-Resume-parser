@@ -14,7 +14,7 @@ Never attach real resumes, keys, browser cookies or database exports. For suspec
 ## First contributions
 
 - **Add a fixture for database names.** Extend [the benchmark](examples/benchmark.json) with a fictional example distinguishing MySQL, SQL Server and SQL. Include both directions of the relationship. Run `node backend/benchmark/offline.mjs` and update the documented totals.
-- **Test keyboard navigation.** Extend [the browser checks](backend/benchmark/private.mjs) to verify that closing the private check with Escape restores focus to its trigger. Build the frontend, then run the test in Chrome.
+- **Test keyboard navigation.** Extend [the browser checks](backend/benchmark/private.mjs) to verify that tabbing through the private check keeps focus inside the dialog. Escape and Close are already covered. Build the frontend, then run the test in Chrome.
 
 For changes to the reusable module, run `npm run pack:matcher`. The script creates a tarball, installs it offline in a temporary project and exercises its public import. The release package must remain free of application dependencies and personal data.
 
